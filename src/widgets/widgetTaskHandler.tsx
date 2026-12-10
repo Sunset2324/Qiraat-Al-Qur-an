@@ -1,0 +1,105 @@
+"use no memo";
+import React from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { WidgetTaskHandlerProps } from "react-native-android-widget";
+import { JadwalShalatWidget, type WidgetPrayer } from "./JadwalShalatWidget";
+import { MurattalWidget } from "./MurattalWidget";
+import { ACTION_MURATTAL_TOGGLE, WIDGET_JADWAL, WIDGET_MURATTAL, loadMurattalState, loadT, saveMurattalState } from "./widgetStore";
+import { murattalBridge } from "./murattalBridge";
+import { getJadwalShalat } from "../services/quranService";
+import { findTodaySchedule } from "../utils/jadwalShalat";
+import { LOKASI_KEY, PRAYER_KEYS, computeNext, toMinutes } from "../hooks/useJadwalHariIni";
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+async function renderJadwal() {
+  const { t } = await loadT();
+  const now = new Date();
+  const updated = t("widgetUpdated", { time: `${pad2(now.getHours())}:${pad2(now.getMinutes())}` });
+  let city: string | null = null;
+  try {
+    const saved = await AsyncStorage.getItem(LOKASI_KEY);
+    const p = saved ? JSON.parse(saved) : null;
+    const provinsi = p?.provinsi;
+    const kota = p?.kota || p?.kabkota;
+    if (!provinsi || !kota) {
+      return <JadwalShalatWidget title={t("featPrayer")} city={null} prayers={[]} nextLine={null} message={t("widgetSetLocation")} updated={updated} />;
+    }
+    city = String(kota);
+    // Sumber & cache yang sama dengan aplikasi (cachedRequest)
+    const data = await getJadwalShalat(provinsi, kota, now.getMonth() + 1, now.getFullYear());
+    const row = findTodaySchedule(data, now);
+    if (!row) throw new Error("not_today");
+    const next = computeNext(row, now);
+    const prayers: WidgetPrayer[] = PRAYER_KEYS.map((k) => {
+      const raw = row[k.key] ?? (k.key === "dzuhur" ? row.dhuhur : undefined);
+      const min = toMinutes(raw);
+      const time = min === null ? "--:--" : `${pad2(Math.floor(min / 60))}:${pad2(min % 60)}`;
+      return { label: t(k.label), time, next: !!next && next.labelKey === k.label };
+    });
+    const nextLine = next ? t("widgetNext", { name: t(next.tomorrow ? "p_subuhTomorrow" : next.labelKey), time: next.time }) : null;
+    return <JadwalShalatWidget title={t("featPrayer")} city={city} prayers={prayers} nextLine={nextLine} message={null} updated={updated} />;
+  } catch {
+    return <JadwalShalatWidget title={t("featPrayer")} city={city} prayers={[]} nextLine={null} message={t("widgetLoadFailed")} updated={updated} />;
+  }
+}
+
+async function renderMurattal() {
+  const { t } = await loadT();
+  const s = await loadMurattalState();
+  // Kontrol langsung hanya bila pemutar aplikasi masih hidup di runtime ini
+  const live = !!murattalBridge.current?.hasSession();
+  if (!s) {
+    return <MurattalWidget title={t("widgetMurattal")} subtitle={t("widgetMurattalEmpty")} mode="app" playing={false} buttonLabel={t("widgetOpenApp")} />;
+  }
+  const subtitle = s.reciterName ? s.reciterName : t("widgetMurattal");
+  if (live && s.active) {
+    return (
+      <MurattalWidget
+        title={s.surahName}
+        subtitle={subtitle}
+        mode="toggle"
+        playing={s.playing}
+        buttonLabel={s.playing ? t("cmpPause") : t("widgetPlay")}
+      />
+    );
+  }
+  const uri = `qiraat-al-qur-an://screen/surah/${s.surah}?${s.mushafId ? `mushafId=${encodeURIComponent(s.mushafId)}&` : ""}autoplay=1`;
+  return <MurattalWidget title={s.surahName} subtitle={subtitle} mode="open" playing={false} uri={uri} buttonLabel={t("widgetPlay")} />;
+}
+
+/** Dipakai juga oleh updateWidgets.ts (requestWidgetUpdate dari dalam aplikasi). */
+export async function renderWidgetByName(name: string, _info?: unknown) {
+  return name === WIDGET_MURATTAL ? renderMurattal() : renderJadwal();
+}
+
+export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
+  const name = props.widgetInfo.widgetName;
+  switch (props.widgetAction) {
+    case "WIDGET_ADDED":
+    case "WIDGET_UPDATE":
+    case "WIDGET_RESIZED":
+      props.renderWidget(await renderWidgetByName(name));
+      break;
+    case "WIDGET_CLICK":
+      if (name === WIDGET_MURATTAL && props.clickAction === ACTION_MURATTAL_TOGGLE) {
+        const ctl = murattalBridge.current;
+        if (ctl?.hasSession()) {
+          ctl.toggle();
+          // tampilkan ikon baru seketika; PlayerContext menyimpan status sebenarnya sesudahnya
+          const s = await loadMurattalState();
+          if (s) await saveMurattalState({ ...s, playing: !s.playing });
+        } else {
+          // Aplikasi sudah tidak hidup: tandai tidak aktif supaya tombol berganti jadi "buka & putar"
+          const s = await loadMurattalState();
+          if (s) await saveMurattalState({ ...s, active: false, playing: false });
+        }
+      }
+      props.renderWidget(await renderWidgetByName(name));
+      break;
+    default:
+      break;
+  }
+}
+
+export { WIDGET_JADWAL, WIDGET_MURATTAL };

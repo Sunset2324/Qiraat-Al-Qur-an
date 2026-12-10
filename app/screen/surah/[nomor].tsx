@@ -64,7 +64,7 @@ type ReciterFilter = "all" | "ayah" | "surah";
 export default function SurahDetailScreen() {
   const { isDarkMode, theme } = useTheme();
   const { t, language: lang, flip, isRTL } = useLanguage();
-  const { nomor, mushafId: routeMushafId, ayat: routeAyat } = useLocalSearchParams();
+  const { nomor, mushafId: routeMushafId, ayat: routeAyat, autoplay } = useLocalSearchParams();
   const { width: winWidth } = useWindowDimensions();
   const compact = winWidth < 360;
   // Tablet lebar: dua panel (daftar surah di kiri, bacaan di kanan)
@@ -312,6 +312,19 @@ export default function SurahDetailScreen() {
     })
   ).current;
   const hasPerAyahAudio = ayahPlaylist.trackCount > 0;
+
+  // Dibuka dari widget Murattal (…?autoplay=1): putar sekali setelah data surah siap
+  const autoplayDoneRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (autoplay !== "1" || !surahData) return;
+    const key = `${surahData.info.nomor}`;
+    if (autoplayDoneRef.current === key) return;
+    autoplayDoneRef.current = key;
+    const first = ayahAudioUrls.findIndex(Boolean);
+    if (first >= 0) ayahPlaylist.playFrom(first);
+    else player.playSurah(surahData.info.nomor);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoplay, surahData]);
 
   // true setelah "Ikuti Bacaan" / tombol play salah satu ayat pernah ditekan,
   // dipakai supaya highlight ayat aktif nggak nongol sebelum user memutar apa-apa.

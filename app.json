@@ -32,7 +32,15 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      ["expo-build-properties", { "android": { "enableMinifyInReleaseBuilds": true, "enableShrinkResourcesInReleaseBuilds": true } }],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ],
       "./plugins/withMediaNotificationIcon",
       "./plugins/withNetworkHardening",
       [
@@ -56,6 +64,35 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Aplikasi memakai lokasi untuk menentukan arah kiblat."
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "JadwalShalat",
+              "label": "Jadwal Shalat",
+              "description": "Waktu shalat hari ini dan waktu berikutnya",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Murattal",
+              "label": "Murattal",
+              "description": "Putar atau jeda murattal terakhir",
+              "minWidth": "250dp",
+              "minHeight": "60dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal",
+              "updatePeriodMillis": 0
+            }
+          ]
         }
       ]
     ],
