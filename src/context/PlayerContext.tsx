@@ -10,6 +10,9 @@ import {
 } from "react";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { murattalBridge } from "../widgets/murattalBridge";
+import { loadMurattalState, saveMurattalState } from "../widgets/widgetStore";
+import { refreshWidget } from "../widgets/updateWidgets";
 import { useLanguage } from "./LanguageContext";
 import { NOTIF_ARTWORK_URL } from "../config";
 import { getDetailSurahMerged } from "../services/quranService";
@@ -314,6 +317,39 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       } catch {}
     };
   }, [player]);
+
+  // ── Widget Murattal (Android) ──
+  // Kontrol untuk tombol widget selama aplikasi hidup
+  useEffect(() => {
+    murattalBridge.current = { hasSession: () => !!sessionRef.current, toggle };
+    return () => {
+      murattalBridge.current = null;
+    };
+  }, [toggle]);
+  // Simpan surah/qari terakhir + status putar, lalu minta widget digambar ulang
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (session) {
+        await saveMurattalState({
+          surah: session.surah,
+          surahName: session.surahName,
+          reciterName: session.reciterName,
+          mushafId: session.mushafId,
+          playing: !!status.playing,
+          active: true,
+        });
+      } else {
+        const last = await loadMurattalState();
+        if (!last || (!last.active && !last.playing)) return;
+        await saveMurattalState({ ...last, active: false, playing: false });
+      }
+      if (alive) refreshWidget("Murattal");
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [session, status.playing]);
 
   const isLoading = !!session && (status.isBuffering || !status.isLoaded);
 
