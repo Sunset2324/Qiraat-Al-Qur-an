@@ -3,14 +3,15 @@ import "../src/globals.css";
 
 import { Slot, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { View, Text, TextInput, Platform, PermissionsAndroid, Alert, useWindowDimensions } from "react-native";
+import { View, Text, TextInput, Platform, PermissionsAndroid, Alert, AppState, useWindowDimensions } from "react-native";
 import * as ScreenOrientation from "expo-screen-orientation";
 import { useEffect } from "react";
 import { setAudioModeAsync } from "expo-audio";
 import { useIsTablet } from "../src/hooks/useIsTablet";
 import { useFonts, AmiriQuran_400Regular } from "@expo-google-fonts/amiri-quran";
 import { ThemeProvider, useTheme } from "../src/context/ThemeContext";
-import { LanguageProvider } from "../src/context/LanguageContext";
+import { LanguageProvider, useLanguage } from "../src/context/LanguageContext";
+import { syncAdzanNotifications } from "../src/services/adzanNotifications";
 import { PlayerProvider, usePlayer } from "../src/context/PlayerContext";
 import MiniPlayer from "../src/components/MiniPlayer";
 import SecurityBanner from "../src/components/SecurityBanner";
@@ -60,6 +61,16 @@ function GlobalMiniPlayer() {
 
 function RootLayoutContent() {
   const { isDarkMode } = useTheme();
+  const { t } = useLanguage();
+
+  // Perpanjang jadwal notifikasi adzan saat app dibuka, kembali ke depan, atau bahasa berganti
+  useEffect(() => {
+    syncAdzanNotifications(t);
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") syncAdzanNotifications(t);
+    });
+    return () => sub.remove();
+  }, [t]);
 
   // ─────────────────────────────────────────────────────────
   // 🎵 KONFIGURASI AUDIO GLOBAL (Background & Notifikasi Media)

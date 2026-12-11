@@ -1,11 +1,11 @@
-import { View, Text, Pressable, ScrollView, Switch, Alert, Modal, Linking } from "react-native";
+import { View, Text, Pressable, ScrollView, Switch, Alert, Modal, Linking, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useState, useCallback } from "react";
 import {
   Moon, Sun, Globe, Headphones, Play, 
-  Bell, MapPin, Info, Mail, RotateCcw, X, Check
+  Bell, MapPin, Info, Mail, RotateCcw, X, Check, Clock
 } from "lucide-react-native";
 import { useTheme } from "../../src/context/ThemeContext";
 import { useLanguage } from "../../src/context/LanguageContext";
@@ -14,6 +14,7 @@ import BatikPattern from "../../src/components/ui/BatikPattern";
 import { useIsTablet } from "../../src/hooks/useIsTablet";
 import TabHeader from "../../src/components/ui/TabHeader";
 import { WEBSITE_URL, CONTACT_EMAIL } from "../../src/config";
+import { hasNotificationPermission, isAdzanEnabled, requestNotificationPermission, setAdzanEnabled, syncAdzanNotifications } from "../../src/services/adzanNotifications";
 
 // Buka tautan (https / mailto) di aplikasi luar; kalau gagal, tampilkan alamatnya
 const openLink = async (url: string, title: string, fallbackText: string) => {
@@ -30,7 +31,7 @@ export default function SettingsScreen() {
   const isTablet = useIsTablet();
   const pad = isTablet ? 40 : 24;
   
-  const [adhanNotification, setAdhanNotification] = useState(true);
+  const [adhanNotification, setAdhanNotification] = useState(false);
   const [autoPlay, setAutoPlay] = useState(false);
   const [backgroundPlay, setBackgroundPlay] = useState(true);
   const [lokasiShalat, setLokasiShalat] = useState<string>("");
@@ -48,6 +49,52 @@ export default function SettingsScreen() {
     }, [])
   );
   const [showLanguageModal, setShowLanguageModal] = useState(false);
+
+  // Switch hanya "aktif" kalau pengguna menyalakannya DAN izin notifikasi masih ada
+  useFocusEffect(
+    useCallback(() => {
+      Promise.all([isAdzanEnabled(), hasNotificationPermission()])
+        .then(([on, granted]) => setAdhanNotification(on && granted))
+        .catch(() => setAdhanNotification(false));
+    }, [])
+  );
+
+  // Android 12+: alarm tepat waktu diatur pengguna di halaman khusus sistem
+  const needsExactAlarm = Platform.OS === "android" && Number(Platform.Version) >= 31;
+  const openExactAlarmSettings = () => {
+    Linking.sendIntent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM").catch(() => Linking.openSettings());
+  };
+
+  const toggleAdhan = async (on: boolean) => {
+    setAdhanNotification(on);
+    try {
+      if (on && !(await requestNotificationPermission(t))) {
+        setAdhanNotification(false);
+        Alert.alert(t('adhanNotification'), t('adzanDeniedMsg'), [
+          { text: t('later'), style: "cancel" },
+          { text: t('openSettings'), onPress: () => Linking.openSettings() },
+        ]);
+        return;
+      }
+      await setAdzanEnabled(on);
+      await syncAdzanNotifications(t);
+      if (!on) return;
+      if (!(await AsyncStorage.getItem("user_shalat_location"))) {
+        Alert.alert(t('adhanNotification'), t('adzanNeedLocationMsg'), [
+          { text: t('later'), style: "cancel" },
+          { text: t('prayerLocation'), onPress: () => router.push('/screen/jadwal-shalat/jadwal-shalat') },
+        ]);
+      } else if (Platform.OS === "android" && Number(Platform.Version) >= 33) {
+        Alert.alert(t('adzanAccuracy'), t('adzanAccuracyMsg'), [
+          { text: t('later'), style: "cancel" },
+          { text: t('openSettings'), onPress: openExactAlarmSettings },
+        ]);
+      }
+    } catch (e) {
+      console.warn("[adzan] gagal mengubah pengaturan:", e);
+      setAdhanNotification(false);
+    }
+  };
 
   const SettingItem = ({ icon: Icon, label, value, onPress, rightElement }: any) => (
     <Pressable 
@@ -166,12 +213,19 @@ export default function SettingsScreen() {
               rightElement={
                 <Switch
                   value={adhanNotification}
-                  onValueChange={setAdhanNotification}
+                  onValueChange={toggleAdhan}
                   trackColor={{ false: "#d1d5db", true: "#059669" }}
                   thumbColor="#ffffff"
                 />
               }
             />
+            {adhanNotification && needsExactAlarm && (
+              <SettingItem 
+                icon={Clock} 
+                label={t('adzanAccuracy')} 
+                onPress={openExactAlarmSettings}
+              />
+            )}
             <SettingItem 
               icon={MapPin} 
               label={t('prayerLocation')} 
@@ -196,7 +250,7 @@ export default function SettingsScreen() {
               onPress={() => {
                 setAutoPlay(false);
                 setBackgroundPlay(true);
-                setAdhanNotification(true);
+                toggleAdhan(false);
                 clearApiCache();
                 Alert.alert(t('success'), t('resetMsg'));
               }}

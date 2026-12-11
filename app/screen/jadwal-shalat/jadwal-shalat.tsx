@@ -5,6 +5,7 @@ import { ArrowLeft, MapPin, Clock, Calendar, BookOpen } from "lucide-react-nativ
 import { useState, useEffect, useMemo } from "react";
 import { useTheme } from "../../../src/context/ThemeContext";
 import { getJadwalShalat } from "../../../src/services/quranService";
+import { syncAdzanNotifications } from "../../../src/services/adzanNotifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLanguage } from "../../../src/context/LanguageContext";
 import { formatGregorian, formatHijri } from "../../../src/utils/dateFormat";
@@ -125,6 +126,7 @@ export default function JadwalShalatScreen() {
     setLokasi(baru);
     try {
       await AsyncStorage.setItem(LOKASI_KEY, JSON.stringify(baru));
+      syncAdzanNotifications(t);
     } catch {}
   };
 
