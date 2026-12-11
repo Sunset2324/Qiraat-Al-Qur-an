@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "expo-router";
 import { getJadwalShalat } from "../services/quranService";
 import { findTodaySchedule } from "../utils/jadwalShalat";
+import { refreshWidget } from "../widgets/updateWidgets";
 
 // Key SAMA dengan layar Jadwal Shalat -> satu sumber kebenaran lokasi.
 export const LOKASI_KEY = "user_shalat_location";
@@ -108,6 +109,8 @@ export function useJadwalHariIni(tickMs = 1000) {
         const row = findTodaySchedule(data, t);
         setSchedule(row);
         if (!row) setError("not_today");
+        // Lokasi / hari berganti -> widget Jadwal Shalat ikut diperbarui
+        refreshWidget("JadwalShalat");
       })
       .catch((e: any) => alive && setError(e?.message ?? "error"))
       .finally(() => alive && setLoading(false));
