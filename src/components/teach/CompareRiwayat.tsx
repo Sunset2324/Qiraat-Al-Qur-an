@@ -537,6 +537,24 @@ export default function CompareRiwayat() {
   const [undoStack, setUndoStack] = useState<Step[]>([]);
   const [redoStack, setRedoStack] = useState<Step[]>([]);
   const [confirmClear, setConfirmClear] = useState(false);
+  // Alat bisa disembunyikan supaya ruang ayat lebih luas:
+  //  - toolsOpen: panel alat Tandai; menutup sendiri sebentar setelah alat / warna dipilih
+  //  - barHidden: seluruh toolbar atas diringkas jadi satu baris tipis
+  const [toolsOpen, setToolsOpen] = useState(true);
+  const [barHidden, setBarHidden] = useState(false);
+  const collapseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleCollapse = () => {
+    if (collapseTimer.current) clearTimeout(collapseTimer.current);
+    collapseTimer.current = setTimeout(() => setToolsOpen(false), 1200);
+  };
+  useEffect(() => () => {
+    if (collapseTimer.current) clearTimeout(collapseTimer.current);
+  }, []);
+  const openTools = () => {
+    if (collapseTimer.current) clearTimeout(collapseTimer.current);
+    setBarHidden(false);
+    setToolsOpen(true);
+  };
   const annotRef = useRef(annotBy);
   annotRef.current = annotBy;
   const surahRef = useRef(surah);
@@ -696,10 +714,69 @@ export default function CompareRiwayat() {
   }
 
   const btn = `rounded-2xl border items-center justify-center ${theme.border} ${theme.bgCard}`;
+  const TOOL_LABEL: Record<string, string> = {
+    underline: "mkUnderline", highlight: "mkHighlight", strike: "mkStrike", box: "mkBox",
+    erase: "mkErase", pen: "inkPen", inkErase: "inkErase",
+  };
+  const toolHasColor = tool !== "erase" && tool !== "inkErase";
+
+  // Ringkasan alat aktif (dipakai saat panel alat tertutup): ketuk = buka kembali
+  const activeToolChip = (
+    <Pressable
+      onPress={openTools}
+      accessibilityRole="button"
+      accessibilityLabel={t("mkShowTools")}
+      className={`flex-row items-center gap-2 rounded-full px-4 ${isDarkMode ? "bg-gray-700" : "bg-[#f3ecd9]"}`}
+      style={{ minHeight: 44 }}
+    >
+      {toolHasColor ? (
+        <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: MARK_COLORS[color].solid }} />
+      ) : (
+        <Eraser size={14} color={green} />
+      )}
+      <Text className={`text-sm font-bold ${theme.text}`}>{t(TOOL_LABEL[tool])}</Text>
+      <ChevronDown size={16} color={green} />
+    </Pressable>
+  );
+  const undoRedo = (
+    <>
+      <Pressable onPress={undo} disabled={!undoStack.length} accessibilityRole="button" accessibilityLabel={t("mkUndo")}
+        className={`${btn} ${!undoStack.length ? "opacity-40" : ""}`} style={{ width: 44, height: 44 }}>
+        <Undo2 size={18} color={green} />
+      </Pressable>
+      <Pressable onPress={redo} disabled={!redoStack.length} accessibilityRole="button" accessibilityLabel={t("mkRedo")}
+        className={`${btn} ${!redoStack.length ? "opacity-40" : ""}`} style={{ width: 44, height: 44 }}>
+        <Redo2 size={18} color={green} />
+      </Pressable>
+    </>
+  );
 
   return (
     <View className="flex-1" style={{ paddingHorizontal: 24, paddingBottom: 16 }}>
+      {/* Toolbar diringkas: satu baris tipis + tombol untuk membuka kembali */}
+      {barHidden && (
+        <View className="flex-row items-center gap-2 py-2">
+          <Text className={`text-sm font-extrabold ${theme.text}`} numberOfLines={1}>
+            {surah}. {surahNames[surah] ?? ""}
+          </Text>
+          <View className="flex-1" />
+          {markMode && activeToolChip}
+          {markMode && undoRedo}
+          <Pressable
+            onPress={() => setBarHidden(false)}
+            accessibilityRole="button"
+            accessibilityLabel={t("mkShowToolbar")}
+            className={`flex-row items-center gap-1 px-3 ${btn}`}
+            style={{ minHeight: 44 }}
+          >
+            <ChevronDown size={18} color={green} />
+            <Text className={`text-sm font-bold ${theme.text}`}>{t("mkTools")}</Text>
+          </Pressable>
+        </View>
+      )}
+
       {/* Toolbar bersama */}
+      {!barHidden && (
       <View className="flex-row items-center gap-3 py-4">
         <Pressable
           onPress={() => setShowPicker(true)}
@@ -740,6 +817,7 @@ export default function CompareRiwayat() {
           onPress={() => {
             setMarkMode((v) => !v);
             setPending(null);
+            setToolsOpen(true);
           }}
           accessibilityRole="switch"
           accessibilityState={{ checked: markMode }}
@@ -759,10 +837,27 @@ export default function CompareRiwayat() {
           <ArrowLeftRight size={18} color="#fff" />
           <Text className="text-sm font-extrabold text-white">{t("cmpSync")}</Text>
         </Pressable>
+        <Pressable
+          onPress={() => setBarHidden(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t("mkHideToolbar")}
+          className={btn}
+          style={{ width: 52, height: 52 }}
+        >
+          <ChevronUp size={20} color={green} />
+        </Pressable>
       </View>
+      )}
 
-      {/* Alat tanda per kata */}
-      {markMode && (
+      {/* Alat tanda per kata: ringkas setelah memilih, bisa dibuka kembali */}
+      {markMode && !barHidden && !toolsOpen && (
+        <View className="mb-3 flex-row items-center gap-2">
+          {activeToolChip}
+          <View className="flex-1" />
+          {undoRedo}
+        </View>
+      )}
+      {markMode && !barHidden && toolsOpen && (
         <View className={`mb-3 rounded-2xl border px-3 py-2 ${theme.border} ${theme.bgCard}`}>
           <View className="flex-row flex-wrap items-center gap-2">
             {(
@@ -780,7 +875,10 @@ export default function CompareRiwayat() {
               return (
                 <Pressable
                   key={k}
-                  onPress={() => setTool(k)}
+                  onPress={() => {
+                    setTool(k);
+                    scheduleCollapse();
+                  }}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
                   className={`flex-row items-center gap-1 rounded-full px-4 justify-center ${on ? (isDarkMode ? "bg-emerald-600" : "bg-emerald-700") : isDarkMode ? "bg-gray-700" : "bg-[#f3ecd9]"}`}
@@ -798,7 +896,10 @@ export default function CompareRiwayat() {
             {(Object.keys(MARK_COLORS) as MarkColor[]).map((c) => (
               <Pressable
                 key={c}
-                onPress={() => setColor(c)}
+                onPress={() => {
+                  setColor(c);
+                  scheduleCollapse();
+                }}
                 disabled={tool === "erase" || tool === "inkErase"}
                 accessibilityRole="button"
                 accessibilityLabel={t(c === "red" ? "mkRed" : c === "green" ? "mkGreen" : "mkBlue")}
@@ -821,14 +922,7 @@ export default function CompareRiwayat() {
 
             <View className="flex-1" />
 
-            <Pressable onPress={undo} disabled={!undoStack.length} accessibilityRole="button" accessibilityLabel={t("mkUndo")}
-              className={`${btn} ${!undoStack.length ? "opacity-40" : ""}`} style={{ width: 44, height: 44 }}>
-              <Undo2 size={18} color={green} />
-            </Pressable>
-            <Pressable onPress={redo} disabled={!redoStack.length} accessibilityRole="button" accessibilityLabel={t("mkRedo")}
-              className={`${btn} ${!redoStack.length ? "opacity-40" : ""}`} style={{ width: 44, height: 44 }}>
-              <Redo2 size={18} color={green} />
-            </Pressable>
+            {undoRedo}
             <Pressable
               onPress={clearAll}
               disabled={!totalMarks}
@@ -840,6 +934,15 @@ export default function CompareRiwayat() {
               <Text className={`text-sm font-bold ${confirmClear ? "text-white" : "text-red-600"}`}>
                 {confirmClear ? t("mkClearConfirm") : t("mkClear")}
               </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setToolsOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel={t("mkHideTools")}
+              className={btn}
+              style={{ width: 44, height: 44 }}
+            >
+              <ChevronUp size={18} color={green} />
             </Pressable>
           </View>
           <Text className={`text-xs mt-1.5 ${theme.textMuted}`}>{inkTool === "pen" ? t("inkHint") : inkTool === "erase" ? t("inkEraseHint") : pending ? t("mkRangeHint") : t("mkHint")}</Text>
