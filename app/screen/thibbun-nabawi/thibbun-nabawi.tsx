@@ -75,7 +75,7 @@ export default function ThibbunNabawiScreen() {
   return (
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={["top"]}>
       {/* HEADER */}
-      <BatikHeader tag={t("healthTag")} title={t("featThibbun")} arabic="الطب النبوي" />
+      <BatikHeader motif="medalion" tag={t("healthTag")} title={t("featThibbun")} arabic="الطب النبوي" />
 
       {/* SEARCH + FILTER (di luar list supaya keyboard tidak tertutup saat mengetik) */}
       <View className="px-6 pt-4">

@@ -11,7 +11,7 @@ import { useLanguage } from "../../../src/context/LanguageContext";
 import { formatGregorian, formatHijri } from "../../../src/utils/dateFormat";
 import QiblaCompass from "../../../src/components/QiblaCompass";
 import { useQibla } from "../../../src/hooks/useQibla";
-import BatikPattern from "../../../src/components/ui/BatikPattern";
+import Ornamen from "../../../src/components/ui/Ornamen";
 import { useIsTablet } from "../../../src/hooks/useIsTablet";
 import { ARABIC_FONT } from "../../../src/constants/fonts";
 import LokasiShalatPicker, { LokasiShalat } from "../../../src/components/LokasiShalatPicker";
@@ -175,7 +175,7 @@ export default function JadwalShalatScreen() {
       }`}
       style={{ minHeight: isTablet ? 76 : 68 }}
     >
-      {isNext && <BatikPattern cell={36} opacity={0.14} />}
+      {isNext && <Ornamen motif="gelombang" opacity={0.28} />}
       <View className="flex-row items-center gap-3 flex-1">
         <Clock size={22} color={isNext ? "#fde68a" : theme.iconColor} />
         <Text className={`text-lg font-extrabold ${isNext ? "text-white" : theme.text}`}>{nama}</Text>
@@ -194,7 +194,7 @@ export default function JadwalShalatScreen() {
   // Kartu utama: lokasi, hitung mundur, kompas kiblat
   const heroCard = (
     <View className="rounded-3xl overflow-hidden bg-emerald-800 p-6">
-      <BatikPattern cell={42} opacity={0.14} />
+      <Ornamen motif="kubah" opacity={0.24} maks={150} />
       <Pressable
         onPress={() => setPickerBuka(true)}
         accessibilityRole="button"
@@ -305,7 +305,7 @@ export default function JadwalShalatScreen() {
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={['top']}>
       {/* Header: batik + kaligrafi */}
       <View className={`${theme.bgHeader} overflow-hidden`} style={{ paddingHorizontal: gut, paddingVertical: 18 }}>
-        <BatikPattern cell={42} opacity={isDarkMode ? 0.08 : 0.15} />
+        <Ornamen motif="matahari" opacity={isDarkMode ? 0.2 : 0.3} />
         <View className="flex-row items-center">
           <Pressable
             onPress={() => router.back()}

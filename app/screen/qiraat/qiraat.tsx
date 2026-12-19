@@ -7,7 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "../../../src/context/ThemeContext";
 import { getMushafList } from "../../../src/services/quranService";
 import { quranTextStyle } from "../../../src/constants/fonts";
-import BatikPattern from "../../../src/components/ui/BatikPattern";
+import Ornamen from "../../../src/components/ui/Ornamen";
 import BatikHeader from "../../../src/components/ui/BatikHeader";
 import { useIsTablet } from "../../../src/hooks/useIsTablet";
 import { useLanguage } from "../../../src/context/LanguageContext";
@@ -197,7 +197,7 @@ export default function QiraatScreen() {
 
   return (
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={["top"]}>
-      <BatikHeader tag={t("qiraatTag")} title={t("qiraatTitle")} arabic="القراءات" />
+      <BatikHeader motif="mihrab" tag={t("qiraatTag")} title={t("qiraatTitle")} arabic="القراءات" />
 
       <ScrollView
         className="flex-1"
@@ -209,7 +209,7 @@ export default function QiraatScreen() {
           <View
             className={`rounded-3xl overflow-hidden border-2 p-5 mb-8 ${isDarkMode ? "border-amber-500/70 bg-emerald-950" : "border-amber-400 bg-[#fffaf0]"}`}
           >
-            <BatikPattern color={isDarkMode ? "#fbbf24" : "#b45309"} cell={56} opacity={0.08} strokeWidth={1.4} />
+            <Ornamen motif="roset12" color={isDarkMode ? "#fbbf24" : "#b45309"} opacity={0.14} maks={120} />
             <View className="flex-row items-center gap-2 mb-2">
               <View className="flex-row items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400">
                 <Star size={12} color="#022c22" fill="#022c22" />

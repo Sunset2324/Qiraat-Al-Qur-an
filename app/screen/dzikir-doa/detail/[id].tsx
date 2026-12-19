@@ -6,7 +6,7 @@ import { ArrowLeft, Copy, Check, Share2, Tag } from "lucide-react-native";
 import * as Clipboard from "expo-clipboard";
 import { useTheme } from "../../../../src/context/ThemeContext";
 import { useLanguage } from "../../../../src/context/LanguageContext";
-import BatikPattern from "../../../../src/components/ui/BatikPattern";
+import Ornamen from "../../../../src/components/ui/Ornamen";
 import { useIsTablet } from "../../../../src/hooks/useIsTablet";
 import { getDetailDoa } from "../../../../src/services/quranService";
 import { ARABIC_FONT } from "../../../../src/constants/fonts";
@@ -112,7 +112,7 @@ export default function DoaDetailScreen() {
   return (
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={['top']}>
       <View className={`${theme.bgHeader} flex-row items-center justify-between overflow-hidden`} style={{ paddingHorizontal: pad, paddingVertical: 14 }}>
-        <BatikPattern cell={42} opacity={isDarkMode ? 0.08 : 0.15} />
+        <Ornamen motif="lentera" opacity={isDarkMode ? 0.2 : 0.3} />
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
@@ -170,7 +170,7 @@ export default function DoaDetailScreen() {
 
         <View className="px-6 mb-6">
           <View className={`p-6 rounded-3xl overflow-hidden ${isDarkMode ? "bg-[#1a1a1a]" : "bg-[#fffcf5]"} border ${theme.border} items-center`}>
-            <BatikPattern color={isDarkMode ? "#34d399" : "#047857"} cell={56} opacity={0.07} strokeWidth={1.4} />
+            <Ornamen motif="medalion" letak="kananBawah" color={isDarkMode ? "#34d399" : "#047857"} opacity={0.12} maks={110} />
             <Text 
               className={`${theme.text}`}
               style={{ fontFamily: ARABIC_FONT, textAlign: "right", writingDirection: "rtl", fontSize: isTablet ? 40 : 30, lineHeight: isTablet ? 76 : 56 }}

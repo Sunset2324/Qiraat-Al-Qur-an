@@ -8,7 +8,7 @@ import { useLanguage } from "../../src/context/LanguageContext";
 import { useJadwalHariIni, formatCountdown, PRAYER_KEYS, toMinutes } from "../../src/hooks/useJadwalHariIni";
 import { formatClock, formatHijri } from "../../src/utils/dateFormat";
 import { getHistoryList, ReadingProgress } from "../../src/utils/readingHistory";
-import BatikPattern from "../../src/components/ui/BatikPattern";
+import Ornamen from "../../src/components/ui/Ornamen";
 import { useIsTablet } from "../../src/hooks/useIsTablet";
 import { ARABIC_FONT } from "../../src/constants/fonts";
 
@@ -75,9 +75,9 @@ export default function DashboardScreen() {
         {/* 1. HEADER RINGKAS: salam, jam, adzan berikutnya, 5 waktu shalat */}
         <View
           className={`${theme.bgHeader} overflow-hidden`}
-          style={{ paddingHorizontal: pad, paddingTop: 14, paddingBottom: 16, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}
+          style={{ paddingHorizontal: pad, paddingTop: 14, paddingBottom: 34, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}
         >
-          <BatikPattern cell={42} opacity={isDarkMode ? 0.08 : 0.15} />
+          <Ornamen motif="pita" opacity={isDarkMode ? 0.2 : 0.3} />
 
           {/* Baris 1: lokasi · Hijriah */}
           <Pressable onPress={goPicker} className="flex-row items-center gap-1.5 active:opacity-70 self-start" hitSlop={8}>

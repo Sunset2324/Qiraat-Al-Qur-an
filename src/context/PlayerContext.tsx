@@ -321,11 +321,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // ── Widget Murattal (Android) ──
   // Kontrol untuk tombol widget selama aplikasi hidup
   useEffect(() => {
-    murattalBridge.current = { hasSession: () => !!sessionRef.current, toggle };
+    murattalBridge.current = { hasSession: () => !!sessionRef.current, toggle, playSurah };
     return () => {
       murattalBridge.current = null;
     };
-  }, [toggle]);
+  }, [toggle, playSurah]);
   // Simpan surah/qari terakhir + status putar, lalu minta widget digambar ulang
   useEffect(() => {
     let alive = true;

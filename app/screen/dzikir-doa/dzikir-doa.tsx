@@ -9,7 +9,7 @@ import { useState, useEffect, useMemo, useRef, ReactNode } from "react";
 import { dzikirListMemory, doaPreview } from "../../../src/state/dzikirMemory";
 import { useTheme } from "../../../src/context/ThemeContext";
 import { useLanguage } from "../../../src/context/LanguageContext";
-import BatikPattern from "../../../src/components/ui/BatikPattern";
+import Ornamen from "../../../src/components/ui/Ornamen";
 import { useIsTablet } from "../../../src/hooks/useIsTablet";
 import { ARABIC_FONT } from "../../../src/constants/fonts";
 import { getDaftarDoa } from "../../../src/services/quranService";
@@ -199,7 +199,7 @@ export default function DzikirDoaScreen() {
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={['top']}>
       <View>
         <View className={`${theme.bgHeader} overflow-hidden`} style={{ paddingHorizontal: pad, paddingVertical: 18 }}>
-          <BatikPattern cell={42} opacity={isDarkMode ? 0.08 : 0.15} />
+          <Ornamen motif="tasbih" opacity={isDarkMode ? 0.2 : 0.3} />
           <View className="flex-row items-center">
             <Pressable
               onPress={() => router.back()}

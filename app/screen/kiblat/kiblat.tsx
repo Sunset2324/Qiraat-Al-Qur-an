@@ -45,7 +45,7 @@ export default function KiblatScreen() {
 
   return (
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={["top"]}>
-      <BatikHeader
+      <BatikHeader motif="kompas"
         title={t("qiblaTitle")}
         arabic="القبلة"
         right={

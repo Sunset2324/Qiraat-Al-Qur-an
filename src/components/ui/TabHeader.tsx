@@ -3,7 +3,7 @@ import { View, Text } from "react-native";
 import { useTheme } from "../../context/ThemeContext";
 import { useIsTablet } from "../../hooks/useIsTablet";
 import { ARABIC_FONT } from "../../constants/fonts";
-import BatikPattern from "./BatikPattern";
+import Ornamen, { type Motif } from "./Ornamen";
 
 type Props = {
   title: string;
@@ -13,14 +13,16 @@ type Props = {
   arabic?: string;
   /** Tombol/elemen di ujung kanan (mis. hapus riwayat). */
   right?: ReactNode;
+  /** Ornamen tunggal di sisi kanan; tiap tab memakai motif sendiri. */
+  motif?: Motif;
 };
 
 /**
  * Header ringkas untuk layar tab (Mushaf, Riwayat, Pengaturan).
  * Tingginya tetap rendah (±64 dp) di HP maupun tablet supaya ruang dipakai untuk isi,
- * bukan untuk header. Motif batik + kaligrafi tetap ada.
+ * bukan untuk header. Ornamen tunggal + kaligrafi tetap ada.
  */
-export default function TabHeader({ title, tag, arabic, right }: Props) {
+export default function TabHeader({ title, tag, arabic, right, motif = "roset12" }: Props) {
   const { isDarkMode, theme } = useTheme();
   const isTablet = useIsTablet();
   const pad = isTablet ? 32 : 20;
@@ -30,7 +32,7 @@ export default function TabHeader({ title, tag, arabic, right }: Props) {
       className={`${theme.bgHeader} overflow-hidden flex-row items-center`}
       style={{ paddingHorizontal: pad, paddingVertical: 10, minHeight: 64 }}
     >
-      <BatikPattern cell={36} opacity={isDarkMode ? 0.08 : 0.15} />
+      <Ornamen motif={motif} opacity={isDarkMode ? 0.2 : 0.3} />
       <View className="flex-1" style={{ paddingEnd: 12 }}>
         {!!tag && (
           <Text numberOfLines={1} className="text-[11px] font-bold tracking-[2px] text-emerald-100">

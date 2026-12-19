@@ -10,7 +10,7 @@ import {
 import { useTheme } from "../../src/context/ThemeContext";
 import { useLanguage } from "../../src/context/LanguageContext";
 import { clearApiCache } from "../../src/utils/apiCache";
-import BatikPattern from "../../src/components/ui/BatikPattern";
+import Ornamen from "../../src/components/ui/Ornamen";
 import { useIsTablet } from "../../src/hooks/useIsTablet";
 import TabHeader from "../../src/components/ui/TabHeader";
 import { WEBSITE_URL, CONTACT_EMAIL } from "../../src/config";
@@ -195,7 +195,7 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={['top']}>
       {/* Header ringkas: batik + kaligrafi */}
-      <TabHeader title={t('settings')} arabic="الإعدادات" />
+      <TabHeader motif="roset12" title={t('settings')} arabic="الإعدادات" />
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 150 }}>
         <View style={isTablet ? { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", paddingHorizontal: pad - 12 } : undefined}>
@@ -342,8 +342,8 @@ export default function SettingsScreen() {
       </ScrollView>
 
       {/* FOOTER */}
-      <View className={`absolute bottom-0 left-0 right-0 ${theme.footerBg || 'bg-emerald-800'} px-6 py-5 overflow-hidden`}>
-        <BatikPattern cell={42} opacity={0.12} />
+      <View className={`absolute bottom-0 left-0 right-0 ${theme.footerBg || 'bg-emerald-800'} px-6 pt-5 pb-8 overflow-hidden`}>
+        <Ornamen motif="arkade" opacity={0.26} />
         <Text className="text-white text-center text-sm font-bold mb-3 tracking-wider">{t('aboutUs')}</Text>
         <View className="flex-row items-center justify-center gap-8">
           <Pressable

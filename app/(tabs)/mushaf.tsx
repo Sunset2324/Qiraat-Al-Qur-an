@@ -8,7 +8,7 @@ import { useTheme } from "../../src/context/ThemeContext";
 import { useLanguage } from "../../src/context/LanguageContext";
 import { getDaftarSurah, getMushafPages, type MushafPagesSummary } from "../../src/services/quranService";
 import { QURAN_FONT } from "../../src/constants/fonts";
-import BatikPattern from "../../src/components/ui/BatikPattern";
+import Ornamen from "../../src/components/ui/Ornamen";
 import { useIsTablet } from "../../src/hooks/useIsTablet";
 import TabHeader from "../../src/components/ui/TabHeader";
 import { getLastReadAyah } from "../../src/utils/readingHistory"; // Import utility baru
@@ -245,7 +245,7 @@ export default function MushafScreen() {
 
   return (
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={['top']}>
-      <TabHeader tag={t("greeting")} title={t("mushafLearn")} arabic="المصحف" />
+      <TabHeader motif="rehal" tag={t("greeting")} title={t("mushafLearn")} arabic="المصحف" />
 
       <FlatList
         key={`${viewMode}-${cols}`}
@@ -320,7 +320,7 @@ export default function MushafScreen() {
             {lastRead ? (
               <View className="mb-6">
                 <View className={`p-6 rounded-3xl overflow-hidden ${isDarkMode ? "bg-emerald-900" : "bg-emerald-800"}`}>
-                  <BatikPattern cell={42} opacity={0.14} />
+                  <Ornamen motif="medalion" opacity={0.26} maks={120} />
                   <Text className={`text-xs font-bold tracking-[2px] ${isDarkMode ? "text-emerald-300" : "text-emerald-100"} mb-2`}>
                     {t("continueLearning")}
                   </Text>
@@ -368,7 +368,7 @@ export default function MushafScreen() {
               <View className="mb-6">
                 {lastPage ? (
                   <View className={`p-5 rounded-3xl overflow-hidden ${isDarkMode ? "bg-emerald-900" : "bg-emerald-800"}`}>
-                    <BatikPattern cell={42} opacity={0.14} />
+                    <Ornamen motif="medalion" opacity={0.26} maks={120} />
                     <Text className={`text-xs font-bold tracking-[2px] ${isDarkMode ? "text-emerald-300" : "text-emerald-100"} mb-2`}>
                       {t("continueLearning")}
                     </Text>

@@ -7,5 +7,5 @@ import { useLanguage } from "../../../src/context/LanguageContext";
  */
 export default function TajweedDetailScreen() {
   const { t } = useLanguage();
-  return <ComingSoon title={t("featTajweed")} arabic="التجويد" description={t("tajweedSoonDesc")} />;
+  return <ComingSoon title={t("featTajweed")} arabic="التجويد" description={t("tajweedSoonDesc")} motif="menara" />;
 }

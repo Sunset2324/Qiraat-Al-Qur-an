@@ -15,7 +15,7 @@ import {
 import MushafLines from "../../../src/components/mushaf/MushafLines";
 import type { MushafLine } from "../../../src/utils/mushafLines";
 import { QURAN_FONT } from "../../../src/constants/fonts";
-import BatikPattern from "../../../src/components/ui/BatikPattern";
+import Ornamen from "../../../src/components/ui/Ornamen";
 import { useIsTablet } from "../../../src/hooks/useIsTablet";
 import TajweedText from "../../../src/components/TajweedText";
 import TajweedLegend from "../../../src/components/TajweedLegend";
@@ -247,7 +247,7 @@ export default function PageReaderScreen() {
   const header = (
     <>
       <View className={`${theme.bgHeader} overflow-hidden`} style={{ paddingHorizontal: pad, paddingVertical: 14 }}>
-        <BatikPattern cell={42} opacity={isDarkMode ? 0.08 : 0.15} />
+        <Ornamen motif="bingkaiSudut" opacity={isDarkMode ? 0.2 : 0.3} />
         <View className="flex-row items-center">
           <Pressable
             onPress={handleBack}
@@ -463,7 +463,7 @@ export default function PageReaderScreen() {
                   <View
                     className={`mb-4 px-5 py-5 rounded-3xl overflow-hidden items-center ${isDarkMode ? "bg-emerald-900" : "bg-emerald-800"}`}
                   >
-                    <BatikPattern cell={42} opacity={0.14} />
+                    <Ornamen motif="bingkaiSurah" opacity={0.3} />
                     <Text style={{ fontFamily: QURAN_FONT, fontSize: isTablet ? 40 : 32, lineHeight: isTablet ? 70 : 58, color: "#fde68a" }}>
                       {seg.surah.nama}
                     </Text>

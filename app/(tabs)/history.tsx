@@ -6,7 +6,7 @@ import { Clock, Trash2 } from "lucide-react-native";
 import { useTheme } from "../../src/context/ThemeContext";
 import { useLanguage } from "../../src/context/LanguageContext";
 import { getHistoryList, type ReadingProgress } from "../../src/utils/readingHistory";
-import BatikPattern from "../../src/components/ui/BatikPattern";
+import Ornamen from "../../src/components/ui/Ornamen";
 import { useIsTablet } from "../../src/hooks/useIsTablet";
 import TabHeader from "../../src/components/ui/TabHeader";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -136,7 +136,7 @@ export default function HistoryScreen() {
   return (
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={['top']}>
       {/* Header ringkas: batik + kaligrafi */}
-      <TabHeader
+      <TabHeader motif="jamPasir"
         tag={t("activityHistory")}
         title={t("lastReadTitle")}
         arabic="السجل"
@@ -164,7 +164,7 @@ export default function HistoryScreen() {
       ) : historyList.length === 0 ? (
         <View className="flex-1 items-center justify-center px-10">
           <View className={`h-28 w-28 rounded-full overflow-hidden ${isDarkMode ? "bg-emerald-900/30" : "bg-emerald-100"} items-center justify-center mb-4`}>
-            <BatikPattern width={112} height={112} color={isDarkMode ? "#34d399" : "#047857"} cell={28} opacity={0.35} />
+            <Ornamen motif="roset12" letak="tengah" width={112} height={112} skala={1.5} color={isDarkMode ? "#34d399" : "#047857"} opacity={0.3} />
             <Clock size={36} color={isDarkMode ? "#34d399" : "#047857"} />
           </View>
           <Text className={`text-lg font-bold text-center ${theme.text}`}>{t("noHistory")}</Text>

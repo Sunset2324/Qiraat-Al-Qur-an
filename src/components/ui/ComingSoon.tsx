@@ -4,24 +4,25 @@ import { Hourglass } from "lucide-react-native";
 import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../context/LanguageContext";
 import BatikHeader from "./BatikHeader";
-import BatikPattern from "./BatikPattern";
+import type { Motif } from "./Ornamen";
+import Ornamen from "./Ornamen";
 
-type Props = { title: string; arabic?: string; description: string };
+type Props = { title: string; arabic?: string; description: string; motif?: Motif };
 
 /** Layar "Segera hadir" untuk fitur yang sedang direvisi. */
-export default function ComingSoon({ title, arabic, description }: Props) {
+export default function ComingSoon({ title, arabic, description, motif = "bulanBintang" }: Props) {
   const { isDarkMode, theme } = useTheme();
   const { t } = useLanguage();
   const accent = isDarkMode ? "#34d399" : "#047857";
   return (
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={["top"]}>
-      <BatikHeader title={title} arabic={arabic} />
+      <BatikHeader title={title} arabic={arabic} motif={motif} />
       <View className="flex-1 items-center justify-center p-8">
         <View
           className={`items-center rounded-3xl overflow-hidden border p-8 ${theme.border} ${theme.bgCard}`}
           style={{ maxWidth: 460, width: "100%" }}
         >
-          <BatikPattern color={accent} cell={56} opacity={0.06} strokeWidth={1.2} />
+          <Ornamen motif="medalion" letak="kananBawah" color={accent} opacity={0.12} maks={110} />
           <View className={`rounded-full p-4 mb-4 ${isDarkMode ? "bg-emerald-900/50" : "bg-emerald-100"}`}>
             <Hourglass size={32} color={accent} />
           </View>

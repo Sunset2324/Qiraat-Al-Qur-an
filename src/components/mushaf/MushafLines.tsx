@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { View, Text, ScrollView, I18nManager } from "react-native";
 import { QURAN_FONT } from "../../constants/fonts";
 import { analyzeTajweed, tajweedColor, type TajweedSegment } from "../../utils/tajweedColor";
-import BatikPattern from "../ui/BatikPattern";
+import Ornamen from "../ui/Ornamen";
 import type { MushafLine, MushafWord } from "../../utils/mushafLines";
 
 const BASMALA = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
@@ -111,7 +111,7 @@ export default function MushafLines({ lines, width, zoom, isDark, tajweed, textC
               className={`rounded-2xl overflow-hidden items-center justify-center ${isDark ? "bg-emerald-900" : "bg-emerald-800"}`}
               style={{ height: fontSize * LINE_HEIGHT }}
             >
-              <BatikPattern cell={42} opacity={0.14} />
+              <Ornamen motif="bingkaiSurah" opacity={0.3} />
               <Text allowFontScaling={false} style={{ fontFamily: QURAN_FONT, fontSize, color: "#fde68a", includeFontPadding: false }}>
                 {surahName(l.surah)}
               </Text>

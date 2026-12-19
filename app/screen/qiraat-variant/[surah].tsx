@@ -8,7 +8,7 @@ import { useLanguage } from "../../../src/context/LanguageContext";
 import { useIsTablet } from "../../../src/hooks/useIsTablet";
 import { quranTextStyle } from "../../../src/constants/fonts";
 import BatikHeader from "../../../src/components/ui/BatikHeader";
-import BatikPattern from "../../../src/components/ui/BatikPattern";
+import Ornamen from "../../../src/components/ui/Ornamen";
 import {
   getQiraatVariant,
   QiraatVariantError,
@@ -194,7 +194,7 @@ export default function QiraatVariantScreen() {
 
   return (
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={["top"]}>
-      <BatikHeader
+      <BatikHeader motif="kawungTunggal"
         tag={scope === "ayah" && hasAyah ? `QS ${surah}:${ayahParam}` : `QS ${surah}`}
         title={t("qvButton")}
         arabic="القراءات"
@@ -250,7 +250,7 @@ export default function QiraatVariantScreen() {
 
           {/* Atribusi wajib + batas cakupan data */}
           <View className={`mt-4 rounded-3xl overflow-hidden p-4 ${isDarkMode ? "bg-emerald-950" : "bg-[#fffaf0]"}`}>
-            <BatikPattern color={isDarkMode ? "#34d399" : "#047857"} cell={48} opacity={0.06} strokeWidth={1.2} />
+            <Ornamen motif="medalion" letak="kananBawah" color={isDarkMode ? "#34d399" : "#047857"} opacity={0.12} maks={80} />
             <View className="flex-row items-start gap-2">
               <Info size={16} color={accent} style={{ marginTop: 2 }} />
               <View className="flex-1">

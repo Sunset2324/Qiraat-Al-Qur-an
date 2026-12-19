@@ -47,7 +47,7 @@ export default function JurnalKesehatanScreen() {
 
   return (
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={["top"]}>
-      <BatikHeader tag={t("healthTag")} title={t("healthJournal")} arabic="الصحة" />
+      <BatikHeader motif="sulur" tag={t("healthTag")} title={t("healthJournal")} arabic="الصحة" />
 
       {loading ? (
         <View className="flex-1 items-center justify-center">

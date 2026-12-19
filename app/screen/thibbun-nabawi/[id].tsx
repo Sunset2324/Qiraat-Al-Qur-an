@@ -9,6 +9,8 @@ import { ARABIC_FONT } from "../../../src/constants/fonts";
 import { getTemaById, JUDUL_BUKU } from "../../../src/data/thibbunNabawi";
 import { useAyatTema } from "../../../src/hooks/useAyatTema";
 import BatikHeader from "../../../src/components/ui/BatikHeader";
+import KajianIlmiah from "../../../src/components/thibbun/KajianIlmiah";
+import { getJurnalUntukTema } from "../../../src/data/jurnalThibbun";
 
 export default function ThibbunNabawiDetailScreen() {
   const { isDarkMode, theme } = useTheme();
@@ -20,9 +22,10 @@ export default function ThibbunNabawiDetailScreen() {
   const accent = isDarkMode ? "#6EE7B7" : "#1F5C45";
   const garis = isDarkMode ? "#2E2E2E" : "#ECE3CB"; // lebih halus dari theme.border
   const pilTautan = isDarkMode ? "rgba(52,211,153,0.10)" : "#EAF3EE";
+  const kajian = tema ? getJurnalUntukTema(tema.id) : [];
 
   const Header = (
-    <BatikHeader
+    <BatikHeader motif="zaitun"
       tag={(tema ? t("cat_" + tema.kategoriId) : t("healthTag")).toUpperCase()}
       title={t("featThibbun")}
       arabic="الطب النبوي"
@@ -125,6 +128,8 @@ export default function ThibbunNabawiDetailScreen() {
           <Text style={{ color: accent, fontSize: 13.5, fontWeight: "600" }}>{t("readFullSurah")}</Text>
           <ChevronRight size={15} color={accent} style={flip} />
         </Pressable>
+
+        <KajianIlmiah topik={kajian} />
 
         <MedisDisclaimer />
       </ScrollView>

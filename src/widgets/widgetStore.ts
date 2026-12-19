@@ -11,6 +11,8 @@ export const WIDGET_MURATTAL = "Murattal";
 
 /** Aksi klik khusus widget murattal (ditangani widgetTaskHandler). */
 export const ACTION_MURATTAL_TOGGLE = "MURATTAL_TOGGLE";
+export const ACTION_MURATTAL_PREV = "MURATTAL_PREV";
+export const ACTION_MURATTAL_NEXT = "MURATTAL_NEXT";
 
 const MURATTAL_KEY = "widget_murattal_v1";
 

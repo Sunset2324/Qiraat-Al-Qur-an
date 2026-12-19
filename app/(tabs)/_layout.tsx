@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../src/context/ThemeContext";
 import { useLanguage } from "../../src/context/LanguageContext";
 import MiniPlayer from "../../src/components/MiniPlayer";
-import BatikPattern from "../../src/components/ui/BatikPattern";
+import Ornamen from "../../src/components/ui/Ornamen";
 import { useIsTablet } from "../../src/hooks/useIsTablet";
 import { ARABIC_FONT } from "../../src/constants/fonts";
 
@@ -52,7 +52,10 @@ function SideRail({ state, navigation }: any) {
 
   return (
     <View style={{ width: 108, backgroundColor: bg, paddingTop: Math.max(insets.top, 20), paddingBottom: Math.max(insets.bottom, 16), alignItems: "center", overflow: "hidden" }}>
-      <BatikPattern width={108} height={1400} cell={36} opacity={isDarkMode ? 0.06 : 0.14} />
+      {/* Ornamen di ruang kosong antara menu atas dan Pengaturan; tidak tampil bila layar terlalu pendek */}
+      <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 500, bottom: 140 }}>
+        <Ornamen motif="roset12" letak="tengah" skala={1.15} opacity={isDarkMode ? 0.16 : 0.26} />
+      </View>
       <Text allowFontScaling={false} style={{ fontFamily: ARABIC_FONT, fontSize: 32, color: "#fde68a", marginBottom: 16, lineHeight: 52 }}>
         قِرَاءَات
       </Text>

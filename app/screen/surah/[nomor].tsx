@@ -13,7 +13,7 @@ import { useLanguage } from "../../../src/context/LanguageContext";
 import { reciterName, recitationLabel, rawiLabel } from "../../../src/i18n/qiraatI18n";
 import { saveLastRead, getLastReadAyah } from "../../../src/utils/readingHistory";
 import SurahSidePanel from "../../../src/components/SurahSidePanel";
-import BatikPattern from "../../../src/components/ui/BatikPattern";
+import Ornamen from "../../../src/components/ui/Ornamen";
 import { ARABIC_FONT } from "../../../src/constants/fonts";
 import AyatCard from "../../../src/components/AyatCard";
 import { riwayahIdOfMushafRawi } from "../../../src/data/qiraatSabah";
@@ -968,7 +968,7 @@ export default function SurahDetailScreen() {
           style={{ marginHorizontal: gutter, paddingHorizontal: 20, paddingVertical: 18, borderRadius: 26 }}
           className={`mt-5 mb-3 overflow-hidden ${isDarkMode ? "bg-emerald-900" : "bg-emerald-800"}`}
         >
-          <BatikPattern cell={42} opacity={0.14} />
+          <Ornamen motif="menara" opacity={0.26} maks={110} />
           <View className="flex-row items-start justify-between gap-3">
             <View className="flex-1">
               <Text className={`text-[11px] font-bold tracking-[2px] text-emerald-100 mb-1`}>

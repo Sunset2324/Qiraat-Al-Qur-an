@@ -4,7 +4,7 @@ import { DoorOpen, Globe } from "lucide-react-native";
 import { router } from "expo-router";
 import { useTheme } from "../src/context/ThemeContext";
 import { useLanguage } from "../src/context/LanguageContext";
-import BatikPattern from "../src/components/ui/BatikPattern";
+import Ornamen from "../src/components/ui/Ornamen";
 import { QURAN_FONT } from "../src/constants/fonts";
 
 export default function BismillahScreen() {
@@ -25,7 +25,7 @@ export default function BismillahScreen() {
   return (
     <View className={`flex-1 ${theme.bg} px-7 pt-12`}>
       {/* Background Decoration */}
-      <BatikPattern color={isDarkMode ? "#34d399" : "#047857"} cell={56} opacity={isDarkMode ? 0.06 : 0.07} strokeWidth={1.4} />
+      <Ornamen motif="siluetMasjid" color={isDarkMode ? "#34d399" : "#047857"} opacity={isDarkMode ? 0.14 : 0.16} />
 
       {/* Header */}
       <View className="flex-row items-center justify-between">

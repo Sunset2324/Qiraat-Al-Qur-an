@@ -6,7 +6,7 @@ import { useTheme } from "../../../src/context/ThemeContext";
 import { useLanguage } from "../../../src/context/LanguageContext";
 import { useIsTablet } from "../../../src/hooks/useIsTablet";
 import BatikHeader from "../../../src/components/ui/BatikHeader";
-import BatikPattern from "../../../src/components/ui/BatikPattern";
+import Ornamen from "../../../src/components/ui/Ornamen";
 import { ARABIC_FONT } from "../../../src/constants/fonts";
 
 /**
@@ -22,14 +22,14 @@ export default function EbookScreen() {
 
   return (
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={["top"]}>
-      <BatikHeader tag={t("ebookTag")} title={t("featEbook")} arabic="المكتبة" />
+      <BatikHeader motif="buku" tag={t("ebookTag")} title={t("featEbook")} arabic="المكتبة" />
 
       <ScrollView contentContainerStyle={{ padding: pad, paddingBottom: 60, alignItems: "center" }}>
         <View
           className={`w-full rounded-3xl border ${theme.border} ${theme.bgCard} items-center overflow-hidden`}
           style={{ maxWidth: 560, paddingVertical: 36, paddingHorizontal: 24 }}
         >
-          <BatikPattern color={accent} cell={56} opacity={0.07} strokeWidth={1.4} />
+          <Ornamen motif="medalion" letak="kananBawah" color={accent} opacity={0.12} maks={110} />
 
           <View className="bg-emerald-500/20 rounded-full items-center justify-center mb-5" style={{ width: 88, height: 88 }}>
             <BookMarked size={40} color={accent} />

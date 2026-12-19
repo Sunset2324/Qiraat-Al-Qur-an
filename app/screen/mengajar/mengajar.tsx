@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { ChevronLeft, Tablet } from "lucide-react-native";
 import { useTheme } from "../../../src/context/ThemeContext";
 import { useLanguage } from "../../../src/context/LanguageContext";
-import BatikPattern from "../../../src/components/ui/BatikPattern";
+import Ornamen from "../../../src/components/ui/Ornamen";
 import { ARABIC_FONT } from "../../../src/constants/fonts";
 import { useIsTablet } from "../../../src/hooks/useIsTablet";
 import CompareRiwayat from "../../../src/components/teach/CompareRiwayat";
@@ -21,7 +21,7 @@ export default function MengajarScreen() {
   return (
     <SafeAreaView className={`flex-1 ${theme.bg}`} edges={["top"]}>
       <View className={`${theme.bgHeader} px-6 py-4 flex-row items-center overflow-hidden`}>
-        <BatikPattern cell={42} opacity={0.14} />
+        <Ornamen motif="qalam" skala={0.75} opacity={0.24} />
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"

@@ -6,7 +6,7 @@ import { useTheme } from "../../context/ThemeContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useIsTablet } from "../../hooks/useIsTablet";
 import { ARABIC_FONT } from "../../constants/fonts";
-import BatikPattern from "./BatikPattern";
+import Ornamen, { type Motif } from "./Ornamen";
 
 type Props = {
   /** Judul utama (sudah diterjemahkan). */
@@ -19,13 +19,17 @@ type Props = {
   onBack?: (() => void) | null;
   /** Elemen tambahan di ujung kanan (mis. tombol muat ulang). */
   right?: ReactNode;
+  /** Ornamen tunggal di sisi kanan; tiap layar memakai motif sendiri. */
+  motif?: Motif;
+  /** Pengali ukuran ornamen (default 1). */
+  skalaMotif?: number;
 };
 
 /**
- * Header standar: latar hijau + motif batik kawung + kaligrafi Arab.
- * Motif mengikuti lebar induk, jadi pas di HP, tablet, dan landscape.
+ * Header standar: latar hijau + satu ornamen di ruang kosong + kaligrafi Arab.
+ * Ornamen mengikuti ukuran header, jadi pas di HP, tablet, dan landscape.
  */
-export default function BatikHeader({ title, tag, arabic, onBack, right }: Props) {
+export default function BatikHeader({ title, tag, arabic, onBack, right, motif = "bulanBintang", skalaMotif = 1 }: Props) {
   const { isDarkMode, theme } = useTheme();
   const { t, flip } = useLanguage();
   const isTablet = useIsTablet();
@@ -34,7 +38,8 @@ export default function BatikHeader({ title, tag, arabic, onBack, right }: Props
 
   return (
     <View className={`${theme.bgHeader} overflow-hidden`} style={{ paddingHorizontal: pad, paddingVertical: 18 }}>
-      <BatikPattern cell={42} opacity={isDarkMode ? 0.08 : 0.15} />
+      {/* Bila ada tombol di kanan, ornamen dibuat lebih kecil & tipis supaya tidak menumpuk */}
+      <Ornamen motif={motif} skala={right ? skalaMotif * 0.8 : skalaMotif} opacity={(isDarkMode ? 0.2 : 0.3) * (right ? 0.7 : 1)} />
       <View className="flex-row items-center">
         {back && (
           <Pressable
