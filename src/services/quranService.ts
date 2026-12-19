@@ -2,6 +2,7 @@ import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { cachedRequest, DAY, HOUR } from '../utils/apiCache';
 import { installGuard } from '../security/guard';
+import { buildLines, type MushafLine } from '../utils/mushafLines';
 
 // Satu instance axios dengan timeout, supaya app tidak menggantung kalau
 // server (Vercel cold start) atau jaringan lambat.
@@ -418,3 +419,20 @@ export const getQiraatVariant = async (surah: number, ayah?: number | null): Pro
     throw new QiraatVariantError(code, e?.message ?? "Gagal memuat perbedaan qiraat");
   }
 };
+
+// Tata letak baris mushaf Madinah (Hafs) dari Quran Foundation. Dipakai tanpa dibundel ke app
+// dan disimpan paling lama 1 minggu (syarat pemakaian Quran Foundation).
+const quranCom = axios.create({ baseURL: 'https://api.quran.com/api/v4', timeout: 20000 });
+installGuard(quranCom);
+
+export const getMushafLines = async (page: number): Promise<MushafLine[]> =>
+  cachedRequest<MushafLine[]>(
+    `qf-lines:${page}`,
+    async () => {
+      const { data } = await quranCom.get(`/verses/by_page/${page}`, {
+        params: { words: true, word_fields: 'text_qpc_hafs,line_number', mushaf: 5, per_page: 50 },
+      });
+      return buildLines(page, data.verses);
+    },
+    { ttlMs: 7 * DAY, maxStaleMs: 7 * DAY, group: 'qf-lines', maxEntries: 60 }
+  );

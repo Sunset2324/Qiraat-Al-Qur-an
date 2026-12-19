@@ -9,7 +9,11 @@ import { ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, X } from "lucide-rea
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "../../../src/context/ThemeContext";
 import { useLanguage } from "../../../src/context/LanguageContext";
-import { getMushafPage, getMushafPages, type MushafPageData } from "../../../src/services/quranService";
+import {
+  getMushafPage, getMushafPages, getMushafLines, getDaftarSurah, getTeksSurah, type MushafPageData,
+} from "../../../src/services/quranService";
+import MushafLines from "../../../src/components/mushaf/MushafLines";
+import type { MushafLine } from "../../../src/utils/mushafLines";
 import { QURAN_FONT } from "../../../src/constants/fonts";
 import BatikPattern from "../../../src/components/ui/BatikPattern";
 import { useIsTablet } from "../../../src/hooks/useIsTablet";
@@ -20,6 +24,9 @@ import { TAJWEED_MUSHAF_ID } from "../../../src/utils/tajweedColor";
 const PAGE_SIZE_KEY = "page_arab_size";
 const SCALES = [0.85, 1, 1.2, 1.4, 1.65];
 const SCALE_LABELS = ["XS", "S", "M", "L", "XL"];
+// Mushaf Hafs 604 halaman yang ditampilkan persis per baris mushaf Madinah.
+// Riwayat lain punya teks & halaman berbeda dan belum ada data barisnya.
+const LINE_MUSHAF_IDS = ["1", "2", TAJWEED_MUSHAF_ID];
 
 const toArabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 const startsWithBasmala = (txt: string) =>
@@ -103,6 +110,78 @@ export default function PageReaderScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mushafId, pageNo, retryKey]);
 
+  // Susunan baris mushaf (khusus Hafs)
+  const lineMode = LINE_MUSHAF_IDS.includes(mushafId);
+  const [layout, setLayout] = useState<{ page: number; lines: MushafLine[] | null } | null>(null);
+  const [areaWidth, setAreaWidth] = useState(0);
+  const [surahNames, setSurahNames] = useState<Record<number, string>>({});
+  const [lineTranslation, setLineTranslation] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!lineMode) return;
+    let cancelled = false;
+    getMushafLines(pageNo)
+      .then((lines) => {
+        if (cancelled) return;
+        setLayout({ page: pageNo, lines });
+        if (pageNo < 604) getMushafLines(pageNo + 1).catch(() => {});
+      })
+      .catch(() => !cancelled && setLayout({ page: pageNo, lines: null }));
+    return () => {
+      cancelled = true;
+    };
+  }, [lineMode, pageNo, retryKey]);
+
+  const lines = lineMode && layout?.page === pageNo ? layout.lines : null;
+  const linesFailed = lineMode && layout?.page === pageNo && !layout.lines;
+
+  useEffect(() => {
+    if (!lineMode) return;
+    getDaftarSurah()
+      .then((list: any[]) => setSurahNames(Object.fromEntries(list.map((s) => [s.nomor, s.namaArab]))))
+      .catch(() => {});
+  }, [lineMode]);
+
+  // Ayat yang ada di halaman ini menurut susunan baris
+  const lineKeys = lines
+    ? [...new Set(lines.flatMap((l) => (l.type === "ayah" ? l.words.map((w) => w.k) : [])))]
+    : [];
+
+  useEffect(() => {
+    if (!showTranslation || !lines) return;
+    let cancelled = false;
+    Promise.all([...new Set(lineKeys.map((k) => Number(k.split(":")[0])))].map(getTeksSurah))
+      .then((surahs) => {
+        if (cancelled) return;
+        setLineTranslation(
+          Object.fromEntries(surahs.flatMap((s) => s.ayat.map((a) => [`${s.nomor}:${a.nomor}`, a.teksIndonesia ?? ""])))
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showTranslation, lines]);
+
+  const translationRow = (key: string, nomor: number, text: string) => (
+    <View key={key} className="flex-row mb-2.5">
+      <View className={`h-6 w-6 rounded-full ${isDarkMode ? "bg-emerald-900/50" : "bg-[#f5f0e1]"} items-center justify-center mr-2.5 mt-0.5`}>
+        <Text className={`text-[10px] font-bold ${isDarkMode ? "text-emerald-300" : "text-emerald-800"}`}>{nomor}</Text>
+      </View>
+      <Text
+        className={`flex-1 ${isTablet ? "text-base leading-7" : "text-sm leading-6"} ${theme.textSecondary}`}
+        style={{ textAlign: lang === "ar" ? "right" : "left" }}
+      >
+        {text}
+      </Text>
+    </View>
+  );
+
+  // Saat halaman diperbesar, geser mendatar dipakai untuk membaca, bukan pindah halaman
+  const zoomedRef = useRef(false);
+  zoomedRef.current = !!lines && SCALES[sizeIdx] > 1;
+
   // Jumlah halaman untuk validasi lompat (kalau belum dari halaman)
   useEffect(() => {
     if (!mushafId || total != null) return;
@@ -131,7 +210,7 @@ export default function PageReaderScreen() {
     PanResponder.create({
       onMoveShouldSetPanResponderCapture: (_e, g) => {
         const w = Dimensions.get("window").width;
-        return Math.abs(g.dx) > 16 && Math.abs(g.dx) > Math.abs(g.dy) * 2 && g.x0 > 28 && g.x0 < w - 28;
+        return !zoomedRef.current && Math.abs(g.dx) > 16 && Math.abs(g.dx) > Math.abs(g.dy) * 2 && g.x0 > 28 && g.x0 < w - 28;
       },
       onPanResponderTerminationRequest: () => false,
       onPanResponderRelease: (_e, g) => {
@@ -331,10 +410,49 @@ export default function PageReaderScreen() {
           ref={scrollRef}
           className="flex-1"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ padding: pad, paddingBottom: 60, alignItems: "center" }}
+          contentContainerStyle={{ padding: lineMode && !isTablet ? 8 : pad, paddingBottom: 60, alignItems: "center" }}
         >
           <View style={{ width: "100%", maxWidth: 820 }}>
           {String(mushafId) === TAJWEED_MUSHAF_ID && <TajweedLegend />}
+          {lineMode && !linesFailed ? (
+            <View className="mb-6">
+              <View
+                className={`rounded-2xl border ${theme.border} ${isDarkMode ? "bg-[#242424]" : "bg-[#fffcf5]"}`}
+                style={{ paddingHorizontal: isTablet ? 24 : 8, paddingVertical: isTablet ? 20 : 10 }}
+              >
+                <View onLayout={(e) => setAreaWidth(e.nativeEvent.layout.width)}>
+                  {lines && areaWidth > 0 ? (
+                    <MushafLines
+                      key={pageNo}
+                      lines={lines}
+                      width={areaWidth}
+                      zoom={SCALES[sizeIdx]}
+                      isDark={isDarkMode}
+                      tajweed={mushafId === TAJWEED_MUSHAF_ID}
+                      textColor={isDarkMode ? "#f3f4f6" : "#1f2937"}
+                      accent={accent}
+                      surahName={(n) => surahNames[n] ?? data!.segments.find((s) => s.surah.nomor === n)?.surah.nama ?? String(n)}
+                    />
+                  ) : (
+                    <ActivityIndicator className="my-16" size="large" color={accent} />
+                  )}
+                </View>
+              </View>
+              <Text className={`text-[11px] text-center mt-2 ${theme.textMuted}`}>{t("pageLinesCredit")}</Text>
+              {showTranslation && (
+                <View className="mt-3">
+                  {lineKeys.map((k) => translationRow(k, Number(k.split(":")[1]), lineTranslation[k] ?? "…"))}
+                </View>
+              )}
+            </View>
+          ) : (
+          <>
+          {linesFailed && (
+            <Pressable onPress={() => setRetryKey((k) => k + 1)} className={`mb-4 p-4 rounded-2xl border ${theme.border} ${theme.bgCard}`}>
+              <Text className={`text-sm text-center ${theme.textSecondary}`}>{t("pageLinesFailed")}</Text>
+              <Text className="text-sm font-bold text-center mt-1" style={{ color: accent }}>{t("retry")}</Text>
+            </Pressable>
+          )}
           {data!.segments.map((seg, si) => {
             const first = seg.ayat[0]?.teksArab ?? "";
             const showBasmala =
@@ -383,6 +501,9 @@ export default function PageReaderScreen() {
                       fontSize,
                       lineHeight,
                       writingDirection: "rtl",
+                      // Android mengabaikan writingDirection: tanpa `direction`, paragraf Arab di
+                      // tata letak LTR dengan justify jatuh ke rata kiri
+                      direction: "rtl",
                       textAlign: "justify",
                       includeFontPadding: false,
                     }}
@@ -394,9 +515,11 @@ export default function PageReaderScreen() {
                           <TajweedText text={a.teksArab} isDark={isDarkMode} />
                         ) : (
                           a.teksArab
-                        )}{" "}
+                        )}
+                        {/* spasi tak terputus: nomor ayat tidak terlempar ke awal baris berikutnya.
+                            Font UthmanicHafs sudah membingkai angka, jadi jangan tambah U+06DD */}
+                        {"\u00A0"}
                         <Text style={{ color: accent, fontSize: fontSize * 0.8 }}>
-                          {"۝"}
                           {toArabicDigits(a.nomor)}
                         </Text>{" "}
                       </Text>
@@ -407,24 +530,14 @@ export default function PageReaderScreen() {
 
                 {showTranslation && (
                   <View className="mt-3">
-                    {seg.ayat.map((a) => (
-                      <View key={a.nomor} className="flex-row mb-2.5">
-                        <View className={`h-6 w-6 rounded-full ${isDarkMode ? "bg-emerald-900/50" : "bg-[#f5f0e1]"} items-center justify-center mr-2.5 mt-0.5`}>
-                          <Text className={`text-[10px] font-bold ${isDarkMode ? "text-emerald-300" : "text-emerald-800"}`}>{a.nomor}</Text>
-                        </View>
-                        <Text
-                          className={`flex-1 ${isTablet ? "text-base leading-7" : "text-sm leading-6"} ${theme.textSecondary}`}
-                          style={{ textAlign: lang === "ar" ? "right" : "left" }}
-                        >
-                          {a.teksIndonesia}
-                        </Text>
-                      </View>
-                    ))}
+                    {seg.ayat.map((a) => translationRow(String(a.nomor), a.nomor, a.teksIndonesia))}
                   </View>
                 )}
               </View>
             );
           })}
+          </>
+          )}
 
           <Pressable
             onPress={() => setShowTranslation((v) => !v)}
