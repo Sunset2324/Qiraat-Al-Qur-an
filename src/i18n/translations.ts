@@ -626,6 +626,16 @@ export const DICT: Record<string, Row> = {
   juzN: ["Juz {n}", "Juz {n}", "الجزء {n}"],
   showTranslation: ["Tampilkan terjemahan", "Show translation", "إظهار الترجمة"],
   hideTranslation: ["Sembunyikan terjemahan", "Hide translation", "إخفاء الترجمة"],
+  pageLinesFailed: [
+    "Susunan baris mushaf belum bisa dimuat. Teks di bawah ini tidak mengikuti baris mushaf.",
+    "The mushaf line layout could not be loaded. The text below does not follow the mushaf lines.",
+    "تعذر تحميل ترتيب أسطر المصحف. النص أدناه لا يتبع أسطر المصحف.",
+  ],
+  pageLinesCredit: [
+    "Teks dan tata letak baris: Quran Foundation (Quran.com)",
+    "Text and line layout: Quran Foundation (Quran.com)",
+    "النص وترتيب الأسطر: Quran Foundation (Quran.com)",
+  ],
   pageLoadFailed: [
     "Gagal memuat halaman. Periksa koneksi internet.",
     "Failed to load the page. Check your internet connection.",
