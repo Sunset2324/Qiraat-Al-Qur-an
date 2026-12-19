@@ -235,6 +235,10 @@ export default function DashboardScreen() {
                 <Text numberOfLines={2} className={`font-bold text-sm text-center ${theme.text}`}>{t("teachTitle")}</Text>
               </Pressable>
             )}
+            {/* Slot kosong agar baris terakhir (jumlah ganjil) tetap sejajar kolom, tidak melebar/ke tengah */}
+            {Array.from({ length: (cols - ((FEATURES.length + (isTablet ? 1 : 0)) % cols)) % cols }).map((_, i) => (
+              <View key={`spacer-${i}`} style={{ width: cardW, height: 0 }} />
+            ))}
           </View>
         </View>
       </ScrollView>

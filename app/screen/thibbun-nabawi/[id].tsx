@@ -1,7 +1,7 @@
 import { View, Text, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
-import { BookOpen } from "lucide-react-native";
+import { BookOpen, ChevronRight } from "lucide-react-native";
 import { useTheme } from "../../../src/context/ThemeContext";
 import { useLanguage } from "../../../src/context/LanguageContext";
 import MedisDisclaimer from "../../../src/components/MedisDisclaimer";
@@ -12,12 +12,14 @@ import BatikHeader from "../../../src/components/ui/BatikHeader";
 
 export default function ThibbunNabawiDetailScreen() {
   const { isDarkMode, theme } = useTheme();
-  const { t } = useLanguage();
+  const { t, flip } = useLanguage();
   const { id } = useLocalSearchParams<{ id: string }>();
   const tema = getTemaById(String(id));
   const hasil = useAyatTema(tema?.surah ?? null, tema?.ayat ?? null);
 
-  const accent = isDarkMode ? "#34d399" : "#047857";
+  const accent = isDarkMode ? "#6EE7B7" : "#1F5C45";
+  const garis = isDarkMode ? "#2E2E2E" : "#ECE3CB"; // lebih halus dari theme.border
+  const pilTautan = isDarkMode ? "rgba(52,211,153,0.10)" : "#EAF3EE";
 
   const Header = (
     <BatikHeader
@@ -54,8 +56,8 @@ export default function ThibbunNabawiDetailScreen() {
         </Text>
 
         {/* Kutipan ayat */}
-        <View className={`p-5 rounded-2xl border ${theme.border} ${theme.bgCard} mb-5`}>
-          <Text className={`text-xs font-bold mb-4 ${theme.textSecondary}`}>
+        <View style={{ borderWidth: 1, borderColor: garis, borderRadius: 20, padding: 20, marginBottom: 16 }} className={theme.bgCard}>
+          <Text className={`text-[12px] font-semibold tracking-wide mb-4 ${theme.textSecondary}`}>
             {t("qsShort", { name: namaSurah, a: tema.ayat })}
           </Text>
 
@@ -102,12 +104,26 @@ export default function ThibbunNabawiDetailScreen() {
           )}
         </View>
 
+        {/* Tautan ke surah: pil lembut, bukan tombol berbingkai */}
         <Pressable
           onPress={() => router.push(`/screen/surah/${tema.surah}?ayat=${tema.ayat}`)}
-          className={`flex-row items-center justify-center gap-2 p-4 rounded-2xl border ${theme.border} ${theme.bgCard} mb-6 active:opacity-80`}
+          accessibilityRole="link"
+          style={({ pressed }) => ({
+            flexDirection: "row",
+            alignItems: "center",
+            alignSelf: "flex-start",
+            gap: 8,
+            paddingVertical: 10,
+            paddingHorizontal: 16,
+            borderRadius: 999,
+            backgroundColor: pilTautan,
+            opacity: pressed ? 0.7 : 1,
+            marginBottom: 28,
+          })}
         >
-          <BookOpen size={18} color={accent} />
-          <Text className={`text-sm font-semibold ${theme.text}`}>{t("readFullSurah")}</Text>
+          <BookOpen size={16} color={accent} />
+          <Text style={{ color: accent, fontSize: 13.5, fontWeight: "600" }}>{t("readFullSurah")}</Text>
+          <ChevronRight size={15} color={accent} style={flip} />
         </Pressable>
 
         <MedisDisclaimer />

@@ -25,7 +25,9 @@ export default function ThibbunNabawiScreen() {
   const [namaSurah, setNamaSurah] = useState<Record<number, string>>({});
 
   const mutedColor = isDarkMode ? "#9ca3af" : "#6b6558";
-  const accent = isDarkMode ? "#34d399" : "#047857";
+  const accent = isDarkMode ? "#6EE7B7" : "#1F5C45";
+  const garis = isDarkMode ? "#2E2E2E" : "#ECE3CB"; // lebih halus dari theme.border
+  const ikonBg = isDarkMode ? "rgba(52,211,153,0.10)" : "#EAF3EE";
 
   // Nama surah hanya pemanis tampilan; kalau gagal dimuat, cukup tampil nomor.
   useEffect(() => {
@@ -47,25 +49,27 @@ export default function ThibbunNabawiScreen() {
       return (
         <Pressable
           onPress={() => router.push(`/screen/thibbun-nabawi/${item.id}`)}
-          className={`mb-3 p-4 rounded-2xl border ${theme.border} ${theme.bgCard} active:opacity-90`}
+          // style objek (bukan fungsi): NativeWind membuang style fungsi bila ada className
+          style={{ marginBottom: 12, paddingVertical: 16, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: garis }}
+          className={`${theme.bgCard} active:opacity-80`}
         >
-          <View className="flex-row items-center gap-3">
-            <View className={`p-2.5 rounded-xl ${isDarkMode ? "bg-emerald-900/30" : "bg-emerald-100"}`}>
-              <Ikon size={20} color={accent} />
+          <View className="flex-row items-center gap-3.5">
+            <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: ikonBg, alignItems: "center", justifyContent: "center" }}>
+              <Ikon size={18} color={accent} strokeWidth={1.8} />
             </View>
             <View className="flex-1">
-              <Text className={`text-base font-semibold leading-6 ${theme.text}`}>{item.tema}</Text>
-              <Text className={`text-xs mt-1 ${theme.textMuted}`}>
+              <Text className={`text-[15px] font-semibold leading-[22px] ${theme.text}`}>{item.tema}</Text>
+              <Text className={`text-[12px] mt-1 ${theme.textMuted}`}>
                 {t("qsShort", { name: namaSurah[item.surah] ?? item.surah, a: item.ayat })}
-                {item.halaman ? `  •  ${t("pageShort", { n: item.halaman })}` : ""}
+                {item.halaman ? `  ·  ${t("pageShort", { n: item.halaman })}` : ""}
               </Text>
             </View>
-            <ChevronRight size={18} color={mutedColor} style={flip} />
+            <ChevronRight size={16} color={mutedColor} style={[flip, { opacity: 0.6 }]} />
           </View>
         </Pressable>
       );
     },
-    [theme, isDarkMode, accent, mutedColor, namaSurah, t]
+    [theme, accent, garis, ikonBg, mutedColor, namaSurah, t, flip]
   );
 
   return (
