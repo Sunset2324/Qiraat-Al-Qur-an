@@ -4,6 +4,7 @@ import * as Notifications from "expo-notifications";
 import { getJadwalShalat } from "./quranService";
 import { findTodaySchedule } from "../utils/jadwalShalat";
 import { LOKASI_KEY, PRAYER_KEYS, toMinutes } from "../hooks/useJadwalHariIni";
+import { cancelByKind, ensureReminderChannel } from "./notifShared";
 
 const ENABLED_KEY = "adzan_notif_enabled";
 const SCHEDULED_FOR_KEY = "adzan_notif_lokasi"; // lokasi dari jadwal yang sedang terpasang
@@ -45,13 +46,15 @@ const ensureChannel = async (name: string) => {
 export async function requestNotificationPermission(t: Translate): Promise<boolean> {
   // Android 13+: dialog izin baru muncul kalau sudah ada minimal satu channel.
   await ensureChannel(t("adhanNotification"));
+  await ensureReminderChannel(t);
   if (await hasNotificationPermission()) return true;
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
 async function run(t: Translate): Promise<void> {
   const cancel = async () => {
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    // Hanya notifikasi adzan: pengingat dzikir & membaca dijadwalkan terpisah dan tidak boleh ikut terhapus
+    await cancelByKind("adzan");
     await AsyncStorage.removeItem(SCHEDULED_FOR_KEY);
   };
 
@@ -108,6 +111,7 @@ async function run(t: Translate): Promise<void> {
         title: t("adzanTitle", { prayer }),
         body: t("adzanBody", { prayer, time: item.time, city: kota }),
         sound: "default",
+        data: { kind: "adzan", url: "/screen/jadwal-shalat/jadwal-shalat" },
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: item.date, channelId: CHANNEL_ID },
     });

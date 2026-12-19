@@ -5,7 +5,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useState, useCallback } from "react";
 import {
   Moon, Sun, Globe, Headphones, Play, 
-  Bell, MapPin, Info, Mail, RotateCcw, X, Check, Clock
+  Bell, MapPin, Info, Mail, RotateCcw, X, Check, Clock, BookHeart, BookOpen
 } from "lucide-react-native";
 import { useTheme } from "../../src/context/ThemeContext";
 import { useLanguage } from "../../src/context/LanguageContext";
@@ -15,6 +15,8 @@ import { useIsTablet } from "../../src/hooks/useIsTablet";
 import TabHeader from "../../src/components/ui/TabHeader";
 import { WEBSITE_URL, CONTACT_EMAIL } from "../../src/config";
 import { hasNotificationPermission, isAdzanEnabled, requestNotificationPermission, setAdzanEnabled, syncAdzanNotifications } from "../../src/services/adzanNotifications";
+import { isDzikirNotifEnabled, setDzikirNotifEnabled, syncDzikirNotifications } from "../../src/services/dzikirNotifications";
+import { isReadingReminderEnabled, setReadingReminderEnabled, syncReadingReminder } from "../../src/services/readingReminder";
 
 // Buka tautan (https / mailto) di aplikasi luar; kalau gagal, tampilkan alamatnya
 const openLink = async (url: string, title: string, fallbackText: string) => {
@@ -32,6 +34,8 @@ export default function SettingsScreen() {
   const pad = isTablet ? 40 : 24;
   
   const [adhanNotification, setAdhanNotification] = useState(false);
+  const [dzikirNotif, setDzikirNotif] = useState(false);
+  const [readingReminder, setReadingReminder] = useState(false);
   const [autoPlay, setAutoPlay] = useState(false);
   const [backgroundPlay, setBackgroundPlay] = useState(true);
   const [lokasiShalat, setLokasiShalat] = useState<string>("");
@@ -56,6 +60,15 @@ export default function SettingsScreen() {
       Promise.all([isAdzanEnabled(), hasNotificationPermission()])
         .then(([on, granted]) => setAdhanNotification(on && granted))
         .catch(() => setAdhanNotification(false));
+      Promise.all([isDzikirNotifEnabled(), isReadingReminderEnabled(), hasNotificationPermission()])
+        .then(([dz, rd, granted]) => {
+          setDzikirNotif(dz && granted);
+          setReadingReminder(rd && granted);
+        })
+        .catch(() => {
+          setDzikirNotif(false);
+          setReadingReminder(false);
+        });
     }, [])
   );
 
@@ -63,6 +76,38 @@ export default function SettingsScreen() {
   const needsExactAlarm = Platform.OS === "android" && Number(Platform.Version) >= 31;
   const openExactAlarmSettings = () => {
     Linking.sendIntent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM").catch(() => Linking.openSettings());
+  };
+
+  /** Nyalakan / matikan pengingat dzikir atau membaca; minta izin notifikasi dulu bila perlu. */
+  const toggleReminder = async (kind: "dzikir" | "reading", on: boolean) => {
+    const setUi = kind === "dzikir" ? setDzikirNotif : setReadingReminder;
+    setUi(on);
+    try {
+      if (on && !(await requestNotificationPermission(t))) {
+        setUi(false);
+        Alert.alert(t(kind === "dzikir" ? 'dzikirReminder' : 'readingReminder'), t('adzanDeniedMsg'), [
+          { text: t('later'), style: "cancel" },
+          { text: t('openSettings'), onPress: () => Linking.openSettings() },
+        ]);
+        return;
+      }
+      if (kind === "dzikir") {
+        await setDzikirNotifEnabled(on);
+        await syncDzikirNotifications(t, language);
+        if (on && !(await AsyncStorage.getItem("user_shalat_location"))) {
+          Alert.alert(t('dzikirReminder'), t('dzikirNeedLocationMsg'), [
+            { text: t('later'), style: "cancel" },
+            { text: t('prayerLocation'), onPress: () => router.push('/screen/jadwal-shalat/jadwal-shalat') },
+          ]);
+        }
+      } else {
+        await setReadingReminderEnabled(on);
+        await syncReadingReminder(t);
+      }
+    } catch (e) {
+      console.warn("[pengingat] gagal mengubah pengaturan:", e);
+      setUi(false);
+    }
   };
 
   const toggleAdhan = async (on: boolean) => {
@@ -107,12 +152,20 @@ export default function SettingsScreen() {
         <View className={`h-10 w-10 rounded-full items-center justify-center ${isDarkMode ? "bg-emerald-900/40" : "bg-emerald-100"}`}>
           <Icon size={20} color={isDarkMode ? "#34d399" : "#047857"} />
         </View>
-        <Text 
-          className={`${isTablet ? "text-base" : "text-sm"} font-semibold flex-1 ${theme.text}`}
-          style={{ writingDirection: language === 'ar' ? 'rtl' : 'ltr' }}
-        >
-          {label}
-        </Text>
+        <View className="flex-1 py-2">
+          <Text
+            className={`${isTablet ? "text-base" : "text-sm"} font-semibold ${theme.text}`}
+            style={{ writingDirection: language === 'ar' ? 'rtl' : 'ltr' }}
+          >
+            {label}
+          </Text>
+          {/* Baris yang punya switch: keterangan tampil di bawah judul */}
+          {!!rightElement && !!value && (
+            <Text className={`text-xs mt-0.5 ${theme.textMuted}`} style={{ writingDirection: language === 'ar' ? 'rtl' : 'ltr' }}>
+              {value}
+            </Text>
+          )}
+        </View>
       </View>
       {rightElement || (value ? (
         <Text
@@ -227,6 +280,32 @@ export default function SettingsScreen() {
               />
             )}
             <SettingItem 
+              icon={BookHeart} 
+              label={t('dzikirReminder')} 
+              value={t('dzikirReminderDesc')}
+              rightElement={
+                <Switch
+                  value={dzikirNotif}
+                  onValueChange={(v) => toggleReminder("dzikir", v)}
+                  trackColor={{ false: "#d1d5db", true: "#059669" }}
+                  thumbColor="#ffffff"
+                />
+              }
+            />
+            <SettingItem 
+              icon={BookOpen} 
+              label={t('readingReminder')} 
+              value={t('readingReminderDesc')}
+              rightElement={
+                <Switch
+                  value={readingReminder}
+                  onValueChange={(v) => toggleReminder("reading", v)}
+                  trackColor={{ false: "#d1d5db", true: "#059669" }}
+                  thumbColor="#ffffff"
+                />
+              }
+            />
+            <SettingItem 
               icon={MapPin} 
               label={t('prayerLocation')} 
               value={lokasiShalat || t('locationNotSet')}
@@ -251,6 +330,8 @@ export default function SettingsScreen() {
                 setAutoPlay(false);
                 setBackgroundPlay(true);
                 toggleAdhan(false);
+                toggleReminder("dzikir", false);
+                toggleReminder("reading", false);
                 clearApiCache();
                 Alert.alert(t('success'), t('resetMsg'));
               }}

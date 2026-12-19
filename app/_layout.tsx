@@ -1,17 +1,20 @@
 // @ts-ignore NativeWind's global stylesheet is loaded at runtime.
 import "../src/globals.css";
 
-import { Slot, useSegments } from "expo-router";
+import { Slot, useSegments, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { View, Text, TextInput, Platform, PermissionsAndroid, Alert, AppState, useWindowDimensions } from "react-native";
 import * as ScreenOrientation from "expo-screen-orientation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { setAudioModeAsync } from "expo-audio";
 import { useIsTablet } from "../src/hooks/useIsTablet";
 import { useFonts, AmiriQuran_400Regular } from "@expo-google-fonts/amiri-quran";
 import { ThemeProvider, useTheme } from "../src/context/ThemeContext";
 import { LanguageProvider, useLanguage } from "../src/context/LanguageContext";
 import { syncAdzanNotifications } from "../src/services/adzanNotifications";
+import { syncDzikirNotifications } from "../src/services/dzikirNotifications";
+import { syncReadingReminder } from "../src/services/readingReminder";
+import * as Notifications from "expo-notifications";
 import { PlayerProvider, usePlayer } from "../src/context/PlayerContext";
 import MiniPlayer from "../src/components/MiniPlayer";
 import SecurityBanner from "../src/components/SecurityBanner";
@@ -61,16 +64,35 @@ function GlobalMiniPlayer() {
 
 function RootLayoutContent() {
   const { isDarkMode } = useTheme();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
-  // Perpanjang jadwal notifikasi adzan saat app dibuka, kembali ke depan, atau bahasa berganti
+  // Perpanjang jadwal notifikasi (adzan, pengingat dzikir) dan geser pengingat membaca 24 jam ke depan
+  // saat app dibuka, kembali ke depan, atau bahasa berganti
   useEffect(() => {
-    syncAdzanNotifications(t);
+    const syncAll = () => {
+      syncAdzanNotifications(t);
+      syncDzikirNotifications(t, language);
+      syncReadingReminder(t);
+    };
+    syncAll();
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") syncAdzanNotifications(t);
+      if (state === "active") syncAll();
     });
     return () => sub.remove();
-  }, [t]);
+  }, [t, language]);
+
+  // Notifikasi diketuk (termasuk yang membuka app dari keadaan tertutup) -> buka layar tujuannya
+  const lastResponse = Platform.OS === "web" ? null : Notifications.useLastNotificationResponse();
+  const handledRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!lastResponse) return;
+    const id = lastResponse.notification.request.identifier;
+    const url = (lastResponse.notification.request.content.data as any)?.url;
+    if (handledRef.current === id || typeof url !== "string" || !url.startsWith("/")) return;
+    handledRef.current = id;
+    // beri waktu navigator siap saat cold start
+    setTimeout(() => router.push(url as any), 300);
+  }, [lastResponse]);
 
   // ─────────────────────────────────────────────────────────
   // 🎵 KONFIGURASI AUDIO GLOBAL (Background & Notifikasi Media)
