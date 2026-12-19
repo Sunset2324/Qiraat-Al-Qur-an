@@ -2,7 +2,7 @@
 import React from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { WidgetTaskHandlerProps } from "react-native-android-widget";
-import { JadwalShalatWidget, type WidgetPrayer } from "./JadwalShalatWidget";
+import { JadwalShalatWidget, type WidgetPrayer, type WidgetSize } from "./JadwalShalatWidget";
 import { MurattalWidget } from "./MurattalWidget";
 import { ACTION_MURATTAL_TOGGLE, WIDGET_JADWAL, WIDGET_MURATTAL, loadMurattalState, loadT, saveMurattalState } from "./widgetStore";
 import { murattalBridge } from "./murattalBridge";
@@ -12,7 +12,7 @@ import { LOKASI_KEY, PRAYER_KEYS, computeNext, toMinutes } from "../hooks/useJad
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-async function renderJadwal() {
+async function renderJadwal(size?: WidgetSize) {
   const { t } = await loadT();
   const now = new Date();
   const updated = t("widgetUpdated", { time: `${pad2(now.getHours())}:${pad2(now.getMinutes())}` });
@@ -23,7 +23,7 @@ async function renderJadwal() {
     const provinsi = p?.provinsi;
     const kota = p?.kota || p?.kabkota;
     if (!provinsi || !kota) {
-      return <JadwalShalatWidget title={t("featPrayer")} city={null} prayers={[]} nextLine={null} message={t("widgetSetLocation")} updated={updated} />;
+      return <JadwalShalatWidget title={t("featPrayer")} city={null} prayers={[]} nextLine={null} message={t("widgetSetLocation")} updated={updated} size={size} />;
     }
     city = String(kota);
     // Sumber & cache yang sama dengan aplikasi (cachedRequest)
@@ -38,19 +38,19 @@ async function renderJadwal() {
       return { label: t(k.label), time, next: !!next && next.labelKey === k.label };
     });
     const nextLine = next ? t("widgetNext", { name: t(next.tomorrow ? "p_subuhTomorrow" : next.labelKey), time: next.time }) : null;
-    return <JadwalShalatWidget title={t("featPrayer")} city={city} prayers={prayers} nextLine={nextLine} message={null} updated={updated} />;
+    return <JadwalShalatWidget title={t("featPrayer")} city={city} prayers={prayers} nextLine={nextLine} message={null} updated={updated} size={size} />;
   } catch {
-    return <JadwalShalatWidget title={t("featPrayer")} city={city} prayers={[]} nextLine={null} message={t("widgetLoadFailed")} updated={updated} />;
+    return <JadwalShalatWidget title={t("featPrayer")} city={city} prayers={[]} nextLine={null} message={t("widgetLoadFailed")} updated={updated} size={size} />;
   }
 }
 
-async function renderMurattal() {
+async function renderMurattal(size?: WidgetSize) {
   const { t } = await loadT();
   const s = await loadMurattalState();
   // Kontrol langsung hanya bila pemutar aplikasi masih hidup di runtime ini
   const live = !!murattalBridge.current?.hasSession();
   if (!s) {
-    return <MurattalWidget title={t("widgetMurattal")} subtitle={t("widgetMurattalEmpty")} mode="app" playing={false} buttonLabel={t("widgetOpenApp")} />;
+    return <MurattalWidget title={t("widgetMurattal")} subtitle={t("widgetMurattalEmpty")} mode="app" playing={false} buttonLabel={t("widgetOpenApp")} size={size} />;
   }
   const subtitle = s.reciterName ? s.reciterName : t("widgetMurattal");
   if (live && s.active) {
@@ -61,16 +61,19 @@ async function renderMurattal() {
         mode="toggle"
         playing={s.playing}
         buttonLabel={s.playing ? t("cmpPause") : t("widgetPlay")}
+        size={size}
       />
     );
   }
   const uri = `qiraat-al-qur-an://screen/surah/${s.surah}?${s.mushafId ? `mushafId=${encodeURIComponent(s.mushafId)}&` : ""}autoplay=1`;
-  return <MurattalWidget title={s.surahName} subtitle={subtitle} mode="open" playing={false} uri={uri} buttonLabel={t("widgetPlay")} />;
+  return <MurattalWidget title={s.surahName} subtitle={subtitle} mode="open" playing={false} uri={uri} buttonLabel={t("widgetPlay")} size={size} />;
 }
 
 /** Dipakai juga oleh updateWidgets.ts (requestWidgetUpdate dari dalam aplikasi). */
-export async function renderWidgetByName(name: string, _info?: unknown) {
-  return name === WIDGET_MURATTAL ? renderMurattal() : renderJadwal();
+export async function renderWidgetByName(name: string, info?: { width?: number; height?: number }) {
+  // Ukuran dari widgetInfo (dp); tanpa info, komponen memakai ukuran minimum dari app.json
+  const size = info?.width && info?.height ? { width: Math.round(info.width), height: Math.round(info.height) } : undefined;
+  return name === WIDGET_MURATTAL ? renderMurattal(size) : renderJadwal(size);
 }
 
 export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
@@ -79,7 +82,7 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
     case "WIDGET_ADDED":
     case "WIDGET_UPDATE":
     case "WIDGET_RESIZED":
-      props.renderWidget(await renderWidgetByName(name));
+      props.renderWidget(await renderWidgetByName(name, props.widgetInfo));
       break;
     case "WIDGET_CLICK":
       if (name === WIDGET_MURATTAL && props.clickAction === ACTION_MURATTAL_TOGGLE) {
@@ -95,7 +98,7 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
           if (s) await saveMurattalState({ ...s, active: false, playing: false });
         }
       }
-      props.renderWidget(await renderWidgetByName(name));
+      props.renderWidget(await renderWidgetByName(name, props.widgetInfo));
       break;
     default:
       break;
