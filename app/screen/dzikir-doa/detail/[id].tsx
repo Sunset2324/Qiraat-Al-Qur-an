@@ -13,6 +13,7 @@ import { ARABIC_FONT } from "../../../../src/constants/fonts";
 import DzikirCounter from "../../../../src/components/DzikirCounter";
 import { getLocalDzikir, isLocalDzikirId, pick } from "../../../../src/data/dzikirSunnah";
 import { DOA_OFFLINE_READY, getDoaOffline } from "../../../../src/data/doaOffline";
+import { doaPreview } from "../../../../src/state/dzikirMemory";
 
 const DZIKIR_RE = /dzikir|zikir|tasbih|tahmid|takbir|tahlil|istighfar|hauqalah|subhanallah|alhamdulillah|allahu akbar/i;
 
@@ -23,8 +24,10 @@ export default function DoaDetailScreen() {
   const isTablet = useIsTablet();
   const pad = isTablet ? 40 : 24;
   
-  const [doa, setDoa] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  // Tampil seketika dari data kartu di daftar; detail lengkap dari API menyusul di belakang
+  const preview = doaPreview.get(String(id)) ?? null;
+  const [doa, setDoa] = useState<any>(preview);
+  const [loading, setLoading] = useState(!preview);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -33,7 +36,7 @@ export default function DoaDetailScreen() {
 
   const fetchDetail = async () => {
     try {
-      setLoading(true);
+      if (!doaPreview.has(String(id))) setLoading(true);
       if (isLocalDzikirId(id)) {
         // data bawaan: tanpa jaringan
         const d = getLocalDzikir(id);
@@ -61,7 +64,7 @@ export default function DoaDetailScreen() {
         return;
       }
       const data = await getDetailDoa(Number(id));
-      setDoa(data);
+      if (data) setDoa((prev: any) => ({ ...(prev ?? {}), ...data }));
     } catch (error) {
       console.error("Gagal memuat detail doa:", error);
     } finally {

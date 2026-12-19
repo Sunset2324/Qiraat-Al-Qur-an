@@ -5,7 +5,8 @@ import {
   ArrowLeft, Search, BookOpen, AlertCircle, Sun, Moon, Hand, 
   Home, Utensils, Bed, Mosque, Book, Tag 
 } from "lucide-react-native";
-import { useState, useEffect, useMemo, ReactNode } from "react";
+import { useState, useEffect, useMemo, useRef, ReactNode } from "react";
+import { dzikirListMemory, doaPreview } from "../../../src/state/dzikirMemory";
 import { useTheme } from "../../../src/context/ThemeContext";
 import { useLanguage } from "../../../src/context/LanguageContext";
 import BatikPattern from "../../../src/components/ui/BatikPattern";
@@ -47,12 +48,32 @@ export default function DzikirDoaScreen() {
   const pad = isTablet ? 40 : 24;
   const cols = winW >= 900 ? 3 : 2;
   const cardW = `${Math.floor(100 / cols) - 2}%` as const;
-  const [activeFilter, setActiveFilter] = useState(tab === "bakda" ? "bakda" : "all");
-  const [searchQuery, setSearchQuery] = useState("");
+  // Filter & pencarian terakhir dipulihkan saat kembali dari detail (lihat dzikirMemory)
+  // ?tab=pagi|petang|bakda|doa (mis. dari notifikasi pengingat) mengalahkan filter tersimpan
+  const tabFilter = FILTERS.some((f) => f.key === tab) ? String(tab) : null;
+  const [activeFilter, setActiveFilterState] = useState(tabFilter ?? dzikirListMemory.filter);
+  const [searchQuery, setSearchQueryState] = useState(tabFilter ? "" : dzikirListMemory.search);
+  const scrollRef = useRef<ScrollView>(null);
+  const restoredRef = useRef(false);
+  const setActiveFilter = (f: string) => {
+    if (f !== activeFilter) {
+      dzikirListMemory.offset = 0;
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+    dzikirListMemory.filter = f;
+    setActiveFilterState(f);
+  };
+  const setSearchQuery = (q: string) => {
+    dzikirListMemory.search = q;
+    dzikirListMemory.offset = 0;
+    setSearchQueryState(q);
+  };
   
   // Data EQuran.id dibundel di app (offline). Hanya kalau file datanya belum diisi, pakai API sebagai cadangan.
-  const [doaList, setDoaList] = useState<DoaItem[]>(DOA_OFFLINE_READY ? (DOA_OFFLINE as DoaItem[]) : []);
-  const [loading, setLoading] = useState(!DOA_OFFLINE_READY);
+  // Daftar yang sudah pernah dimuat dipakai langsung saat kembali (tanpa spinner), lalu diperbarui diam-diam.
+  const initialList = DOA_OFFLINE_READY ? (DOA_OFFLINE as DoaItem[]) : ((dzikirListMemory.list as DoaItem[] | null) ?? []);
+  const [doaList, setDoaList] = useState<DoaItem[]>(initialList);
+  const [loading, setLoading] = useState(!DOA_OFFLINE_READY && !dzikirListMemory.list);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -60,18 +81,26 @@ export default function DzikirDoaScreen() {
   }, []);
 
   useEffect(() => {
-    if (tab === "bakda") setActiveFilter("bakda");
-  }, [tab]);
+    if (tabFilter) {
+      dzikirListMemory.filter = tabFilter;
+      dzikirListMemory.search = "";
+      dzikirListMemory.offset = 0;
+      setActiveFilterState(tabFilter);
+      setSearchQueryState("");
+    }
+  }, [tabFilter]);
 
   const fetchData = async () => {
     if (DOA_OFFLINE_READY) return;
+    const hadList = !!dzikirListMemory.list;
     try {
-      setLoading(true);
+      if (!hadList) setLoading(true);
       setError(null);
       const data = await getDaftarDoa();
+      dzikirListMemory.list = data;
       setDoaList(data);
     } catch (err) {
-      setError("load_failed");
+      if (!hadList) setError("load_failed");
     } finally {
       setLoading(false);
     }
@@ -110,7 +139,7 @@ export default function DzikirDoaScreen() {
   );
   const allItems = useMemo(() => [...doaList.map((x) => ({ ...x, order: Number(x.id) })), ...localItems], [doaList, localItems]);
 
-  const filteredData = allItems
+  const filteredData = useMemo(() => allItems
     .filter((item) => {
       const bakda = item.kat ? item.kat === "bakda" : isBakdaShalat(item);
       const sunnahShalat = !item.kat && isShalatSunnahDoa(item); // istikharah / dhuha -> tab Sholat
@@ -137,7 +166,13 @@ export default function DzikirDoaScreen() {
         
       return matchFilter && matchSearch;
     })
-    .sort((a, b) => (activeFilter === "bakda" ? (a.order ?? 0) - (b.order ?? 0) : 0));
+    .sort((a, b) => (activeFilter === "bakda" ? (a.order ?? 0) - (b.order ?? 0) : 0)),
+    [allItems, activeFilter, searchQuery]);
+
+  const openDetail = (item: DoaItem) => {
+    doaPreview.set(String(item.id), item); // detail langsung tampil dari data kartu
+    router.push(`/screen/dzikir-doa/detail/${item.id}`);
+  };
 
   if (loading) {
     return (
@@ -221,7 +256,27 @@ export default function DzikirDoaScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: pad, paddingBottom: 40 }}>
+      <ScrollView
+        ref={scrollRef}
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: pad, paddingBottom: 40 }}
+        scrollEventThrottle={100}
+        onScroll={(e) => {
+          if (restoredRef.current) dzikirListMemory.offset = e.nativeEvent.contentOffset.y;
+        }}
+        onContentSizeChange={(_w, h) => {
+          // Kembali ke posisi terakhir sebelum membuka detail
+          if (restoredRef.current) return;
+          const y = dzikirListMemory.offset;
+          if (y <= 0) {
+            restoredRef.current = true;
+          } else if (h > y) {
+            scrollRef.current?.scrollTo({ y, animated: false });
+            restoredRef.current = true;
+          }
+        }}
+      >
         {activeFilter === "bakda" && (
           <View className={`mb-4 p-4 rounded-2xl border ${isDarkMode ? "bg-emerald-900/30 border-emerald-800" : "bg-emerald-50 border-emerald-200"}`}>
             <Text className={`text-sm font-bold mb-1 ${theme.text}`}>{t("bakdaInfoTitle")}</Text>
@@ -235,7 +290,7 @@ export default function DzikirDoaScreen() {
           {filteredData.map((item) => (
             <Pressable
               key={item.id}
-              onPress={() => router.push(`/screen/dzikir-doa/detail/${item.id}`)}
+              onPress={() => openDetail(item)}
               accessibilityRole="button"
               style={{ width: cardW, minHeight: isTablet ? 168 : 148 }}
               className={`${theme.bgCard} border ${theme.border} rounded-3xl p-4 mb-4 active:opacity-90 justify-center`}
