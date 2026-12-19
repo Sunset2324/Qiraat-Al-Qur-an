@@ -36,12 +36,11 @@ let inflight: Promise<GuardStatus> | null = null;
 const listeners = new Set<(s: GuardStatus) => void>();
 
 /**
- * SAKLAR ANTI-DEBUGGING ("mode terbatas"): DIMATIKAN SEMENTARA (keputusan pemilik, 4 Nov 2026).
- * Selama false, opsi pengembang/ADB/debugger/root/hooking/emulator TIDAK lagi membatasi fitur apa pun
- * (iklan Jurnal Kesehatan, kiblat online). Pemeriksaan native tetap berjalan, jadi cukup ubah ke true
- * untuk mengaktifkannya lagi setelah semuanya dirasa ideal. Blokir VPN/proxy (isApiBlocked) TIDAK terpengaruh.
+ * SAKLAR ANTI-DEBUGGING: AKTIF (keputusan pemilik, 19 Des 2026, menggantikan keputusan 4 Nov 2026).
+ * Opsi pengembang/ADB/debugger/root/hooking/emulator mengunci seluruh aplikasi (lihat isLocked).
+ * Ubah ke false untuk mematikannya (kembali tanpa pembatasan).
  */
-export const ANTI_DEBUG_ENABLED = false;
+export const ANTI_DEBUG_ENABLED = true;
 
 export const isRestricted = (s: GuardStatus = current) =>
   ANTI_DEBUG_ENABLED &&
@@ -57,6 +56,9 @@ const REASON_KEYS = ["devOptions", "adb", "debugger", "debuggableApp", "root", "
 
 export const guardReasons = (s: GuardStatus = current): string[] =>
   SHOW_GUARD_REASONS ? REASON_KEYS.filter((k) => s[k]) : [];
+
+/** Kunci total: VPN/proxy atau lingkungan berisiko aktif -> aplikasi tidak bisa dipakai sama sekali. */
+export const isLocked = (s: GuardStatus = current) => isApiBlocked(s) || isRestricted(s);
 
 export const isApiBlocked = (s: GuardStatus = current) => s.vpn || s.proxy;
 

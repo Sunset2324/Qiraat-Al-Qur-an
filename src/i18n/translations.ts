@@ -723,4 +723,10 @@ export const DICT: Record<string, Row> = {
     "Developer options/debugging detected. Ads and online qibla lookup are disabled; Qur'an reading still works.",
     "تم اكتشاف خيارات المطوّر/التصحيح. عُطّلت الإعلانات والقبلة عبر الإنترنت، والقراءة متاحة.",
   ],
+  guardLockTitle: ["Aplikasi dikunci", "App locked", "التطبيق مقفل"],
+  guardLockMsg: [
+    "Demi keamanan, aplikasi tidak bisa dipakai saat VPN/proxy atau opsi pengembang/USB debugging aktif. Matikan lalu ketuk Cek ulang.",
+    "For your security, the app can't be used while a VPN/proxy or developer options/USB debugging is on. Turn it off, then tap Re-check.",
+    "حفاظًا على أمانك، لا يمكن استخدام التطبيق أثناء تشغيل VPN/بروكسي أو خيارات المطوّر/تصحيح USB. أوقفها ثم اضغط إعادة الفحص.",
+  ],
 };

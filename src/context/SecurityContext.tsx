@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { AppState } from "react-native";
-import { GuardStatus, getGuard, isApiBlocked, isRestricted, refreshGuard, subscribeGuard } from "../security/guard";
+import { GuardStatus, getGuard, isApiBlocked, isLocked, isRestricted, refreshGuard, subscribeGuard } from "../security/guard";
 
 interface SecurityContextType {
   status: GuardStatus;
   restricted: boolean;
   apiBlocked: boolean;
+  locked: boolean;
   recheck: () => Promise<void>;
 }
 
@@ -36,7 +37,7 @@ export const SecurityProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const value = useMemo(
-    () => ({ status, restricted: isRestricted(status), apiBlocked: isApiBlocked(status), recheck }),
+    () => ({ status, restricted: isRestricted(status), apiBlocked: isApiBlocked(status), locked: isLocked(status), recheck }),
     [status, recheck]
   );
   return <SecurityContext.Provider value={value}>{children}</SecurityContext.Provider>;
